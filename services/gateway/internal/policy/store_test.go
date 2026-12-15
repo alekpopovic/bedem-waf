@@ -30,6 +30,26 @@ func TestHostMatchingNormalizesHostAndPort(t *testing.T) {
 	}
 }
 
+func TestValidHostRejectsMalformedHostnames(t *testing.T) {
+	tests := map[string]bool{
+		"example.local":          true,
+		"example.local:8080":     true,
+		"localhost":              true,
+		"198.51.100.10":          true,
+		"https://example.local":  false,
+		"example.local/path":     false,
+		"bad host.example.local": false,
+		"-bad.example.local":     false,
+		"bad..example.local":     false,
+		"":                       false,
+	}
+	for host, want := range tests {
+		if got := ValidHost(host); got != want {
+			t.Fatalf("ValidHost(%q) = %v, want %v", host, got, want)
+		}
+	}
+}
+
 func TestCIDRIPBlocklist(t *testing.T) {
 	store, err := NewStore([]config.AppConfig{{
 		ID:        "app-local",
@@ -54,6 +74,33 @@ func TestCIDRIPBlocklist(t *testing.T) {
 	got = app.EvaluateIP(netip.MustParseAddr("203.0.113.11"))
 	if got.Action != decision.ActionAllow {
 		t.Fatalf("allowed IP action = %q, want allow", got.Action)
+	}
+}
+
+func TestIPAllowlistBlocksAddressesOutsideList(t *testing.T) {
+	store, err := NewStore([]config.AppConfig{{
+		ID:        "app-local",
+		Hostnames: []string{"example.local"},
+		Origin:    config.OriginConfig{URL: "http://localhost:9000"},
+		Policy: config.PolicyConfig{
+			Mode:          "block",
+			DefaultAction: "allow",
+			IPAllowlist:   []string{"198.51.100.0/24"},
+		},
+	}})
+	if err != nil {
+		t.Fatalf("NewStore() error = %v", err)
+	}
+	app, _ := store.MatchHost("example.local")
+
+	got := app.EvaluateIP(netip.MustParseAddr("198.51.100.10"))
+	if got.Action != decision.ActionAllow {
+		t.Fatalf("allowlisted IP action = %q, want allow", got.Action)
+	}
+
+	got = app.EvaluateIP(netip.MustParseAddr("203.0.113.10"))
+	if got.Action != decision.ActionBlock || got.Reason != "ip_allowlist" {
+		t.Fatalf("outside allowlist decision = %+v, want ip_allowlist block", got)
 	}
 }
 
@@ -360,6 +407,34 @@ func TestCustomRuleTerminalAllowShortCircuitsLaterBlock(t *testing.T) {
 	}
 }
 
+func TestCustomRuleAllowWithoutTerminalDoesNotShortCircuitLaterBlock(t *testing.T) {
+	app := testPolicyApp(t, []config.CustomRuleConfig{
+		{
+			ID:       "rule-allow",
+			Name:     "Non-terminal allow",
+			Priority: 100,
+			Enabled:  true,
+			Action:   "allow",
+			When:     config.ConditionConfig{PathStartsWith: "/blocked-test"},
+		},
+		{
+			ID:       "rule-block",
+			Name:     "Block test path",
+			Priority: 200,
+			Enabled:  true,
+			Action:   "block",
+			When:     config.ConditionConfig{PathStartsWith: "/blocked-test"},
+		},
+	}, nil)
+
+	got := app.EvaluateCustomRules(testRequestContext(func(ctx *RequestContext) {
+		ctx.Path = "/blocked-test"
+	}))
+	if got.Action != decision.ActionBlock || got.MatchedRuleID != "rule-block" {
+		t.Fatalf("decision = %+v, want later block to win", got)
+	}
+}
+
 func TestCustomRuleInvalidValidation(t *testing.T) {
 	_, err := NewStore([]config.AppConfig{{
 		ID:        "app-local",
@@ -382,6 +457,28 @@ func TestCustomRuleInvalidValidation(t *testing.T) {
 	}})
 	if err == nil {
 		t.Fatal("NewStore() error = nil, want invalid rule validation error")
+	}
+}
+
+func TestCustomRuleUnknownIPSetValidation(t *testing.T) {
+	_, err := NewStore([]config.AppConfig{{
+		ID:        "app-local",
+		Hostnames: []string{"example.local"},
+		Origin:    config.OriginConfig{URL: "http://localhost:9000"},
+		Policy: config.PolicyConfig{
+			Mode:          "count",
+			DefaultAction: "allow",
+			CustomRules: []config.CustomRuleConfig{{
+				ID:      "rule-missing-ip-set",
+				Name:    "Missing IP set",
+				Enabled: true,
+				Action:  "block",
+				When:    config.ConditionConfig{ClientIPInIPSet: "office_ips"},
+			}},
+		},
+	}})
+	if err == nil {
+		t.Fatal("NewStore() error = nil, want unknown IP set validation error")
 	}
 }
 

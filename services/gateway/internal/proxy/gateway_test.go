@@ -35,6 +35,49 @@ func TestNoMatchingAppReturns404(t *testing.T) {
 	}
 }
 
+func TestHealthzBypassesPolicyLookup(t *testing.T) {
+	gateway := testGateway(t, "block", "http://127.0.0.1:9000", ratelimit.NoopLimiter{})
+	req := httptest.NewRequest(http.MethodGet, "http://unconfigured.local/healthz", nil)
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+}
+
+func TestMetricsEndpoint(t *testing.T) {
+	gateway := testGateway(t, "block", "http://127.0.0.1:9000", ratelimit.NoopLimiter{})
+	req := httptest.NewRequest(http.MethodGet, "http://unconfigured.local/metrics", nil)
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "bedem_requests_total") {
+		t.Fatalf("metrics body missing gateway metric: %s", rec.Body.String())
+	}
+}
+
+func TestInvalidHostReturns400(t *testing.T) {
+	gateway := testGateway(t, "block", "http://127.0.0.1:9000", ratelimit.NoopLimiter{})
+	req := httptest.NewRequest(http.MethodGet, "http://example.local/", nil)
+	req.Host = "bad host.example.local"
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", rec.Code)
+	}
+}
+
 func TestBlockModeReturns403ForBlockedIP(t *testing.T) {
 	gateway := testGateway(t, "block", "http://127.0.0.1:9000", ratelimit.NoopLimiter{})
 	req := httptest.NewRequest(http.MethodGet, "http://example.local/", nil)
@@ -58,6 +101,48 @@ func TestCountModeAllowsWouldBlockIP(t *testing.T) {
 
 	if rec.Code == http.StatusForbidden {
 		t.Fatalf("status = %d, want count mode to proxy instead of enforcing 403", rec.Code)
+	}
+}
+
+func TestTrustedProxyControlsXForwardedForClientIP(t *testing.T) {
+	gateway := testGatewayWithOptions(t, testGatewayOptions{
+		mode:           "block",
+		originURL:      "http://origin.local",
+		limiter:        ratelimit.NoopLimiter{},
+		waf:            waf.AllowEngine{},
+		transport:      roundTripFunc(func(req *http.Request) (*http.Response, error) { return textResponse(req, http.StatusOK, "ok") }),
+		auditOut:       io.Discard,
+		trustedProxies: []string{"10.0.0.0/8"},
+	})
+	req := httptest.NewRequest(http.MethodGet, "http://example.local/", nil)
+	req.RemoteAddr = "10.1.2.3:12345"
+	req.Header.Set("X-Forwarded-For", "203.0.113.10, 10.1.2.3")
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403 from forwarded blocked IP", rec.Code)
+	}
+
+	untrustedGateway := testGatewayWithOptions(t, testGatewayOptions{
+		mode:           "block",
+		originURL:      "http://origin.local",
+		limiter:        ratelimit.NoopLimiter{},
+		waf:            waf.AllowEngine{},
+		transport:      roundTripFunc(func(req *http.Request) (*http.Response, error) { return textResponse(req, http.StatusOK, "ok") }),
+		auditOut:       io.Discard,
+		trustedProxies: []string{"10.0.0.0/8"},
+	})
+	req = httptest.NewRequest(http.MethodGet, "http://example.local/", nil)
+	req.RemoteAddr = "198.51.100.10:12345"
+	req.Header.Set("X-Forwarded-For", "203.0.113.10")
+	rec = httptest.NewRecorder()
+
+	untrustedGateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 because untrusted X-Forwarded-For is ignored", rec.Code)
 	}
 }
 
@@ -114,8 +199,11 @@ func TestCorazaCountModeAllowsButLogsWouldBlock(t *testing.T) {
 		t.Fatalf("status = %d, want 204", rec.Code)
 	}
 	event := decodeAuditEvent(t, auditOutput.Bytes())
-	if event["action"] != string(decision.ActionCount) {
-		t.Fatalf("audit action = %v, want count", event["action"])
+	if event["action"] != string(decision.ActionBlock) {
+		t.Fatalf("audit action = %v, want block", event["action"])
+	}
+	if event["would_block"] != true || event["enforced"] != false {
+		t.Fatalf("rollout fields would_block=%v enforced=%v, want true/false", event["would_block"], event["enforced"])
 	}
 	if event["matched_rule_id"] != "coraza:1000001" {
 		t.Fatalf("matched_rule_id = %v, want coraza:1000001", event["matched_rule_id"])
@@ -123,6 +211,7 @@ func TestCorazaCountModeAllowsButLogsWouldBlock(t *testing.T) {
 }
 
 func TestCorazaBlockModeReturns403(t *testing.T) {
+	var auditOutput bytes.Buffer
 	gateway := testGatewayWithOptions(t, testGatewayOptions{
 		mode:      "block",
 		originURL: "http://origin.local",
@@ -132,7 +221,7 @@ func TestCorazaBlockModeReturns403(t *testing.T) {
 			t.Fatal("origin should not be called for blocked request")
 			return nil, nil
 		}),
-		auditOut: io.Discard,
+		auditOut: &auditOutput,
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "http://example.local/", nil)
@@ -144,6 +233,10 @@ func TestCorazaBlockModeReturns403(t *testing.T) {
 
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("status = %d, want 403", rec.Code)
+	}
+	event := decodeAuditEvent(t, auditOutput.Bytes())
+	if event["action"] != string(decision.ActionBlock) || event["would_block"] != true || event["enforced"] != true {
+		t.Fatalf("event action=%v would_block=%v enforced=%v, want block true true", event["action"], event["would_block"], event["enforced"])
 	}
 }
 
@@ -204,7 +297,121 @@ func TestRequestBodyRestoredBeforeProxying(t *testing.T) {
 	}
 }
 
-func TestCustomRuleDecisionIncludedInAuditEvent(t *testing.T) {
+func TestGatewayProxiesToHttptestUpstream(t *testing.T) {
+	const requestBody = `{"message":"hello"}`
+	var gotMethod, gotPath, gotBody, gotRequestID, gotForwardedHost string
+	gateway := testGatewayWithOptions(t, testGatewayOptions{
+		mode:      "block",
+		originURL: "http://origin.local",
+		limiter:   ratelimit.NoopLimiter{},
+		waf:       waf.AllowEngine{},
+		transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			gotMethod = req.Method
+			gotPath = req.URL.Path
+			gotRequestID = req.Header.Get("X-BedemWAF-Request-ID")
+			gotForwardedHost = req.Header.Get("X-Forwarded-Host")
+			data, err := io.ReadAll(req.Body)
+			if err != nil {
+				t.Fatalf("upstream read body: %v", err)
+			}
+			gotBody = string(data)
+			resp, err := textResponse(req, http.StatusAccepted, "proxied")
+			if err != nil {
+				return nil, err
+			}
+			resp.Header.Set("X-Origin-Test", "ok")
+			return resp, nil
+		}),
+		auditOut: io.Discard,
+	})
+	req := httptest.NewRequest(http.MethodPost, "http://example.local/api/echo", strings.NewReader(requestBody))
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("status = %d, want 202; body=%s", rec.Code, rec.Body.String())
+	}
+	if strings.TrimSpace(rec.Body.String()) != "proxied" {
+		t.Fatalf("response body = %q, want proxied", rec.Body.String())
+	}
+	if gotMethod != http.MethodPost || gotPath != "/api/echo" || gotBody != requestBody {
+		t.Fatalf("upstream got method=%q path=%q body=%q", gotMethod, gotPath, gotBody)
+	}
+	if gotRequestID == "" {
+		t.Fatal("upstream missing X-BedemWAF-Request-ID")
+	}
+	if gotForwardedHost != "example.local" {
+		t.Fatalf("X-Forwarded-Host = %q, want example.local", gotForwardedHost)
+	}
+}
+
+func TestGatewayAuditRedactsQueryAndDoesNotLogBodyByDefault(t *testing.T) {
+	var auditOutput bytes.Buffer
+	gateway := testGatewayWithOptions(t, testGatewayOptions{
+		mode:      "block",
+		originURL: "http://origin.local",
+		limiter:   ratelimit.NoopLimiter{},
+		waf:       waf.AllowEngine{},
+		transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			return textResponse(req, http.StatusOK, "ok")
+		}),
+		auditOut: &auditOutput,
+	})
+	req := httptest.NewRequest(http.MethodPost, "http://example.local/login?token=secret-token&next=%2Fdashboard", strings.NewReader("secret-body-value"))
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	rawAudit := auditOutput.String()
+	for _, forbidden := range []string{"secret-token", "secret-body-value"} {
+		if strings.Contains(rawAudit, forbidden) {
+			t.Fatalf("audit log leaked %q in %s", forbidden, rawAudit)
+		}
+	}
+	event := decodeAuditEvent(t, auditOutput.Bytes())
+	query, ok := event["query_redacted"].(string)
+	if !ok {
+		t.Fatalf("query_redacted = %T, want string", event["query_redacted"])
+	}
+	if !strings.Contains(query, "token=%5BREDACTED%5D") || !strings.Contains(query, "next=%2Fdashboard") {
+		t.Fatalf("query_redacted = %q, want redacted token and preserved next", query)
+	}
+	if _, ok := event["body_preview"]; ok {
+		t.Fatalf("body_preview was logged by default: %v", event["body_preview"])
+	}
+}
+
+func TestOversizedBodyBlocksInBlockMode(t *testing.T) {
+	gateway := testGatewayWithOptions(t, testGatewayOptions{
+		mode:      "block",
+		originURL: "http://origin.local",
+		limiter:   ratelimit.NoopLimiter{},
+		waf:       waf.AllowEngine{},
+		transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			t.Fatal("origin should not be called for oversized body")
+			return nil, nil
+		}),
+		auditOut:  io.Discard,
+		bodyLimit: 4,
+	})
+	req := httptest.NewRequest(http.MethodPost, "http://example.local/upload", strings.NewReader("too-large"))
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403", rec.Code)
+	}
+}
+
+func TestCountModeAllowsCustomRuleBlockButLogsWouldBlock(t *testing.T) {
 	var auditOutput bytes.Buffer
 	gateway := testGatewayWithOptions(t, testGatewayOptions{
 		mode:      "count",
@@ -227,11 +434,100 @@ func TestCustomRuleDecisionIncludedInAuditEvent(t *testing.T) {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 	event := decodeAuditEvent(t, auditOutput.Bytes())
-	if event["action"] != string(decision.ActionCount) {
-		t.Fatalf("audit action = %v, want count", event["action"])
+	if event["action"] != string(decision.ActionBlock) {
+		t.Fatalf("audit action = %v, want block", event["action"])
+	}
+	if event["would_block"] != true || event["enforced"] != false {
+		t.Fatalf("rollout fields would_block=%v enforced=%v, want true/false", event["would_block"], event["enforced"])
 	}
 	if event["matched_rule_id"] != "rule-admin" {
 		t.Fatalf("matched_rule_id = %v, want rule-admin", event["matched_rule_id"])
+	}
+}
+
+func TestBlockModeBlocksCustomRule(t *testing.T) {
+	var auditOutput bytes.Buffer
+	gateway := testGatewayWithOptions(t, testGatewayOptions{
+		mode:      "block",
+		originURL: "http://origin.local",
+		limiter:   ratelimit.NoopLimiter{},
+		waf:       waf.AllowEngine{},
+		transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			t.Fatal("origin should not be called for blocked custom rule")
+			return nil, nil
+		}),
+		auditOut: &auditOutput,
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "http://example.local/admin", nil)
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403", rec.Code)
+	}
+	event := decodeAuditEvent(t, auditOutput.Bytes())
+	if event["action"] != string(decision.ActionBlock) || event["would_block"] != true || event["enforced"] != true {
+		t.Fatalf("event action=%v would_block=%v enforced=%v, want block true true", event["action"], event["would_block"], event["enforced"])
+	}
+}
+
+func TestRateLimitCountDoesNotSuppressLaterCustomBlock(t *testing.T) {
+	gateway := testGatewayWithOptions(t, testGatewayOptions{
+		mode:      "block",
+		originURL: "http://origin.local",
+		limiter:   fakeLimiter{decision: decision.Count("rate_limit", "rate_limit:count-only")},
+		waf:       waf.AllowEngine{},
+		transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			t.Fatal("origin should not be called when later custom rule blocks")
+			return nil, nil
+		}),
+		auditOut: io.Discard,
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "http://example.local/admin", nil)
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403 from custom rule despite rate-limit count", rec.Code)
+	}
+}
+
+func TestTerminalAllowBypassesDefaultBlock(t *testing.T) {
+	gateway := testGatewayWithOptions(t, testGatewayOptions{
+		mode:          "block",
+		defaultAction: "block",
+		originURL:     "http://origin.local",
+		limiter:       ratelimit.NoopLimiter{},
+		waf:           waf.AllowEngine{},
+		customRules: []config.CustomRuleConfig{{
+			ID:            "rule-safe-allow",
+			Name:          "Allow safe path",
+			Priority:      100,
+			Enabled:       true,
+			Action:        "allow",
+			TerminalAllow: true,
+			When:          config.ConditionConfig{PathStartsWith: "/safe"},
+		}},
+		transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			return textResponse(req, http.StatusOK, "ok")
+		}),
+		auditOut: io.Discard,
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "http://example.local/safe", nil)
+	req.RemoteAddr = "198.51.100.10:12345"
+	rec := httptest.NewRecorder()
+
+	gateway.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 from terminal allow despite default block", rec.Code)
 	}
 }
 
@@ -246,23 +542,47 @@ func testGateway(t *testing.T, mode string, originURL string, limiter ratelimit.
 }
 
 type testGatewayOptions struct {
-	mode      string
-	originURL string
-	limiter   ratelimit.Limiter
-	waf       waf.Engine
-	transport http.RoundTripper
-	auditOut  io.Writer
+	mode           string
+	defaultAction  string
+	originURL      string
+	limiter        ratelimit.Limiter
+	waf            waf.Engine
+	transport      http.RoundTripper
+	auditOut       io.Writer
+	bodyLimit      int64
+	trustedProxies []string
+	customRules    []config.CustomRuleConfig
 }
 
 func testGatewayWithOptions(t *testing.T, opts testGatewayOptions) *Gateway {
 	t.Helper()
+	bodyLimit := opts.bodyLimit
+	if bodyLimit == 0 {
+		bodyLimit = 1 << 20
+	}
+	defaultAction := opts.defaultAction
+	if defaultAction == "" {
+		defaultAction = "allow"
+	}
+	customRules := opts.customRules
+	if customRules == nil {
+		customRules = []config.CustomRuleConfig{{
+			ID:         "rule-admin",
+			Name:       "Admin block",
+			Priority:   100,
+			Enabled:    true,
+			Action:     "block",
+			StatusCode: 403,
+			When:       config.ConditionConfig{PathStartsWith: "/admin"},
+		}}
+	}
 	cfg := config.Config{
-		Server: config.ServerConfig{ListenAddr: ":8080"},
+		Server: config.ServerConfig{ListenAddr: ":8080", TrustedProxies: opts.trustedProxies},
 		WAF: config.WAFConfig{
 			Enabled:               true,
 			Engine:                "coraza",
 			RuleEngine:            "On",
-			RequestBodyLimitBytes: 1 << 20,
+			RequestBodyLimitBytes: bodyLimit,
 			BodyPreviewBytes:      256,
 		},
 		Apps: []config.AppConfig{{
@@ -271,17 +591,9 @@ func testGatewayWithOptions(t *testing.T, opts testGatewayOptions) *Gateway {
 			Origin:    config.OriginConfig{URL: opts.originURL},
 			Policy: config.PolicyConfig{
 				Mode:          opts.mode,
-				DefaultAction: "allow",
+				DefaultAction: defaultAction,
 				IPBlocklist:   []string{"203.0.113.10/32"},
-				CustomRules: []config.CustomRuleConfig{{
-					ID:         "rule-admin",
-					Name:       "Admin block",
-					Priority:   100,
-					Enabled:    true,
-					Action:     "block",
-					StatusCode: 403,
-					When:       config.ConditionConfig{PathStartsWith: "/admin"},
-				}},
+				CustomRules:   customRules,
 				RateLimits: []config.RateLimitConfig{{
 					ID:            "rl-test",
 					Name:          "Test limit",

@@ -1,5 +1,9 @@
 # BedemWAF
 
+[![CI](https://github.com/alekpopovic/BedemWAF/actions/workflows/ci.yml/badge.svg)](https://github.com/alekpopovic/BedemWAF/actions/workflows/ci.yml)
+[![Docker](https://github.com/alekpopovic/BedemWAF/actions/workflows/docker.yml/badge.svg)](https://github.com/alekpopovic/BedemWAF/actions/workflows/docker.yml)
+[![Docs](https://github.com/alekpopovic/BedemWAF/actions/workflows/pages.yml/badge.svg)](https://github.com/alekpopovic/BedemWAF/actions/workflows/pages.yml)
+
 BedemWAF is a self-hosted managed web application firewall platform for teams
 that want AWS WAF-style policy management while keeping enforcement in their own
 infrastructure. It is designed to sit directly in front of NGINX origins and
@@ -104,36 +108,110 @@ cp .env.example .env
 ./scripts/dev-up.sh
 ```
 
-The local Compose stack lives in `deployments/` and currently starts Postgres,
-Redis, and ClickHouse. Gateway, control API, and worker service entries are
-included as placeholders and will be wired to Dockerfiles once each service has
-real runtime behavior.
+The local Compose stack lives in `deployments/` and starts Postgres, Redis,
+ClickHouse, Control API, Gateway, Worker, Dashboard, NGINX origin, and a tiny
+demo application.
 
-Run the minimal Go services directly:
+Local URLs:
+
+- Dashboard: http://localhost:3000
+- Gateway: http://localhost:8080
+- Control API: http://localhost:8081
+- Demo origin through NGINX: http://localhost:9000
+- Demo app hostname through gateway: `demo.localhost`
+
+Optional observability profile:
 
 ```bash
-go run ./services/gateway/cmd/gateway
-go run ./services/control-api/cmd/control-api
-go run ./services/worker/cmd/worker
+cd deployments
+docker compose --env-file ../.env.example --profile observability up -d prometheus grafana
+```
+
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3001
+
+Seed the demo tenant, app, policy, and published gateway policy:
+
+```bash
+./scripts/demo-reset.sh
+```
+
+Try the request paths:
+
+```bash
+# Allowed
+curl -i -H 'Host: demo.localhost' http://localhost:8080/
+
+# Blocked by custom rule
+curl -i -H 'Host: demo.localhost' http://localhost:8080/admin
+
+# Rate limited after 3 requests within 60 seconds
+curl -i -H 'Host: demo.localhost' http://localhost:8080/login
+
+# Echo through Gateway -> NGINX origin -> demo app
+curl -i -X POST -H 'Host: demo.localhost' -H 'Content-Type: application/json' \
+  -d '{"hello":"bedemwaf"}' http://localhost:8080/api/echo
+```
+
+Follow logs or stop the stack:
+
+```bash
+./scripts/dev-logs.sh
+./scripts/dev-down.sh
+```
+
+See the full [Demo Flow](docs/demo.md) for count mode, block mode, rate-limit,
+event search, and dashboard walkthrough steps.
+
+## Local Quality Checks
+
+CI uses the same checks that are available locally.
+
+Run all current Go tests:
+
+```bash
+./scripts/test.sh
+```
+
+Run Go formatting and vet checks. If dashboard dependencies are installed, this
+also runs the dashboard lint script:
+
+```bash
+./scripts/lint.sh
+```
+
+Run dashboard checks:
+
+```bash
+cd dashboard
+npm ci
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Validate the local Docker Compose file:
+
+```bash
+cd deployments
+docker compose --env-file ../.env.example config
 ```
 
 ## Current Implementation Status
 
 - Monorepo structure is in place
 - Documentation is specific to the intended BedemWAF model
-- Go services have minimal compiling entrypoints
-- Docker Compose validates from `deployments/`
-- Business logic is intentionally left as TODOs for reviewable follow-up work
+- Go services have compiling entrypoints
+- Docker Compose validates and runs the local stack from `deployments/`
+- Gateway, Control API, Dashboard, event storage, and demo policy publishing are
+  wired for local development
 
 Next implementation steps:
 
-- Add gateway configuration loading and reverse proxy skeleton
-- Add Coraza integration and CRS rule loading
-- Add policy decision model and unit tests
-- Add control API router, validation, migrations, and OpenAPI generation
-- Add database migrations
-- Scaffold the Next.js dashboard
-- Add event ingestion and ClickHouse schema
+- Add production deployment manifests
+- Add proper dashboard session authentication
+- Add worker retention and enrichment jobs
+- Add managed CRS update workflows
 
 ## Documentation
 
@@ -142,11 +220,21 @@ Next implementation steps:
 - [Control Plane](docs/control-plane.md)
 - [Request Flow](docs/request-flow.md)
 - [Deployment Model](docs/deployment-model.md)
+- [Roadmap](docs/roadmap.md)
+- [Implementation Plan](docs/implementation-plan.md)
+- [Demo Flow](docs/demo.md)
 - [Threat Model](docs/threat-model.md)
 - [Local Development](docs/local-development.md)
 - [Policy Model](docs/policy-model.md)
+- [Tenant Model](docs/tenant-model.md)
 - [Database Schema](docs/database-schema.md)
 - [Event Schema](docs/event-schema.md)
+- [OpenAPI](docs/openapi.yaml)
+- [Managed Rules](docs/managed-rules.md)
+- [Observability](docs/observability.md)
+- [Safe Rollout](docs/safe-rollout.md)
+- [Security Hardening](docs/security-hardening.md)
+- [Production Checklist](docs/production-checklist.md)
 
 ## Docs Site
 

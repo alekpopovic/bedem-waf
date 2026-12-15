@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/config"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/decision"
@@ -16,6 +18,8 @@ import (
 type App struct {
 	ID              string
 	TenantID        string
+	PolicyID        string
+	PolicyVersion   string
 	Hostnames       []string
 	Origin          *url.URL
 	Mode            decision.Mode
@@ -90,6 +94,20 @@ type Store struct {
 	byHost map[string]*App
 }
 
+type LookupResult struct {
+	App        *App
+	Found      bool
+	FailOpen   bool
+	StatusCode int
+	Reason     string
+	Warning    string
+	Stale      bool
+}
+
+type Provider interface {
+	Lookup(ctx context.Context, host string) LookupResult
+}
+
 func NewStore(apps []config.AppConfig) (*Store, error) {
 	store := &Store{byHost: make(map[string]*App)}
 	for _, appCfg := range apps {
@@ -106,6 +124,10 @@ func NewStore(apps []config.AppConfig) (*Store, error) {
 		}
 	}
 	return store, nil
+}
+
+func NewApp(appCfg config.AppConfig) (*App, error) {
+	return newApp(appCfg)
 }
 
 func newApp(appCfg config.AppConfig) (*App, error) {
@@ -163,6 +185,14 @@ func (s *Store) MatchHost(host string) (*App, bool) {
 	return app, ok
 }
 
+func (s *Store) Lookup(_ context.Context, host string) LookupResult {
+	app, ok := s.MatchHost(host)
+	if !ok {
+		return LookupResult{Found: false, Reason: "no_matching_app"}
+	}
+	return LookupResult{App: app, Found: true}
+}
+
 func NormalizeHost(host string) string {
 	host = strings.TrimSpace(strings.ToLower(host))
 	if host == "" {
@@ -176,11 +206,52 @@ func NormalizeHost(host string) string {
 	return strings.Trim(host, "[]")
 }
 
+func ValidHost(host string) bool {
+	raw := strings.TrimSpace(strings.ToLower(host))
+	if raw == "" || strings.ContainsAny(raw, " \t\r\n/@") || strings.Contains(raw, "://") {
+		return false
+	}
+	host = NormalizeHost(host)
+	if host == "" || len(host) > 253 {
+		return false
+	}
+	if strings.ContainsAny(host, " \t\r\n/@") {
+		return false
+	}
+	if strings.Contains(host, "..") {
+		return false
+	}
+	if _, err := netip.ParseAddr(host); err == nil {
+		return true
+	}
+	labels := strings.Split(strings.TrimSuffix(host, "."), ".")
+	for _, label := range labels {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, r := range label {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' {
+				continue
+			}
+			return false
+		}
+	}
+	return true
+}
+
 func (a *App) EvaluateIP(clientIP netip.Addr) decision.Decision {
 	for _, prefix := range a.IPBlocklist {
 		if prefix.Contains(clientIP) {
 			return decision.Block("ip_blocklist", "ip_blocklist:"+prefix.String())
 		}
+	}
+	if len(a.IPAllowlist) > 0 {
+		for _, prefix := range a.IPAllowlist {
+			if prefix.Contains(clientIP) {
+				return decision.Allow()
+			}
+		}
+		return decision.Block("ip_allowlist", "ip_allowlist")
 	}
 	return decision.Allow()
 }

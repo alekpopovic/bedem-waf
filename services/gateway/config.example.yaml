@@ -2,11 +2,30 @@ server:
   listen_addr: ":8080"
   # X-Forwarded-For is ignored unless the remote address matches one of these CIDRs.
   trusted_proxies: []
+  read_header_timeout_millis: 5000
+  read_timeout_millis: 30000
+  write_timeout_millis: 30000
+  idle_timeout_millis: 60000
+  max_header_bytes: 1048576
 
 redis:
   enabled: false
   addr: "localhost:6379"
   fail_mode: "open"
+
+clickhouse:
+  enabled: false
+  url: "http://localhost:8123"
+  database: "bedemwaf"
+  username: "bedemwaf"
+  password: "${BEDEMWAF_CLICKHOUSE_PASSWORD}"
+
+control_api:
+  enabled: false
+  base_url: "http://localhost:8081"
+  gateway_api_key: "${BEDEMWAF_GATEWAY_API_KEY}"
+  cache_ttl_seconds: 30
+  fail_behavior: "use_stale_then_fail_open"
 
 waf:
   enabled: true

@@ -14,6 +14,7 @@ import (
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/audit"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/config"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/policy"
+	"github.com/bedemwaf/bedemwaf/services/gateway/internal/policyclient"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/proxy"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/ratelimit"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/waf"
@@ -43,9 +44,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	store, err := policy.NewStore(cfg.Apps)
+	provider, store, err := buildPolicyProvider(cfg, logger)
 	if err != nil {
-		logger.Error("build_policy_store_failed", "error", err)
+		logger.Error("build_policy_provider_failed", "error", err)
 		os.Exit(1)
 	}
 
@@ -59,7 +60,21 @@ func main() {
 		logger.Error("build_waf_failed", "error", err)
 		os.Exit(1)
 	}
-	auditDispatcher, err := audit.NewDispatcher(1024, logger, audit.NewJSONStdoutSink(os.Stdout))
+	auditSinks := []audit.Sink{audit.NewJSONStdoutSink(os.Stdout)}
+	if cfg.ClickHouse.Enabled {
+		clickHouseSink, err := audit.NewClickHouseSink(audit.ClickHouseConfig{
+			URL:      cfg.ClickHouse.URL,
+			Database: cfg.ClickHouse.Database,
+			Username: cfg.ClickHouse.Username,
+			Password: cfg.ClickHouse.Password,
+		}, nil)
+		if err != nil {
+			logger.Error("build_clickhouse_audit_sink_failed", "error", err)
+			os.Exit(1)
+		}
+		auditSinks = append(auditSinks, clickHouseSink)
+	}
+	auditDispatcher, err := audit.NewDispatcher(1024, logger, auditSinks...)
 	if err != nil {
 		logger.Error("build_audit_dispatcher_failed", "error", err)
 		os.Exit(1)
@@ -68,6 +83,7 @@ func main() {
 	handler, err := proxy.NewGateway(proxy.Options{
 		Config:      cfg,
 		Policies:    store,
+		Provider:    provider,
 		RateLimiter: limiter,
 		Auditor:     auditDispatcher,
 		WAF:         wafEngine,
@@ -81,7 +97,11 @@ func main() {
 	server := &http.Server{
 		Addr:              cfg.Server.ListenAddr,
 		Handler:           handler,
-		ReadHeaderTimeout: 5 * time.Second,
+		ReadHeaderTimeout: durationMillis(cfg.Server.ReadHeaderTimeoutMillis),
+		ReadTimeout:       durationMillis(cfg.Server.ReadTimeoutMillis),
+		WriteTimeout:      durationMillis(cfg.Server.WriteTimeoutMillis),
+		IdleTimeout:       durationMillis(cfg.Server.IdleTimeoutMillis),
+		MaxHeaderBytes:    cfg.Server.MaxHeaderBytes,
 	}
 
 	go func() {
@@ -107,6 +127,28 @@ func main() {
 		os.Exit(1)
 	}
 	logger.Info("gateway_stopped")
+}
+
+func durationMillis(value int) time.Duration {
+	if value <= 0 {
+		return 0
+	}
+	return time.Duration(value) * time.Millisecond
+}
+
+func buildPolicyProvider(cfg config.Config, logger *slog.Logger) (policy.Provider, *policy.Store, error) {
+	if cfg.ControlAPI.Enabled {
+		client, err := policyclient.NewClient(cfg.ControlAPI, nil)
+		if err != nil {
+			return nil, nil, err
+		}
+		return policyclient.NewProvider(client, cfg.ControlAPI, logger), nil, nil
+	}
+	store, err := policy.NewStore(cfg.Apps)
+	if err != nil {
+		return nil, nil, err
+	}
+	return store, store, nil
 }
 
 func defaultConfigPath() string {

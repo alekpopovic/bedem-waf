@@ -22,6 +22,7 @@ import (
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/audit/redaction"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/config"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/decision"
+	"github.com/bedemwaf/bedemwaf/services/gateway/internal/metrics"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/policy"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/ratelimit"
 	"github.com/bedemwaf/bedemwaf/services/gateway/internal/waf"
@@ -30,6 +31,7 @@ import (
 type Options struct {
 	Config      config.Config
 	Policies    *policy.Store
+	Provider    policy.Provider
 	RateLimiter ratelimit.Limiter
 	Auditor     audit.Logger
 	WAF         waf.Engine
@@ -40,6 +42,7 @@ type Options struct {
 type Gateway struct {
 	cfg            config.Config
 	policies       *policy.Store
+	provider       policy.Provider
 	limiter        ratelimit.Limiter
 	auditor        audit.Logger
 	waf            waf.Engine
@@ -49,8 +52,11 @@ type Gateway struct {
 }
 
 func NewGateway(opts Options) (*Gateway, error) {
-	if opts.Policies == nil {
-		return nil, errors.New("policy store is required")
+	if opts.Provider == nil {
+		if opts.Policies == nil {
+			return nil, errors.New("policy provider is required")
+		}
+		opts.Provider = opts.Policies
 	}
 	if opts.RateLimiter == nil {
 		opts.RateLimiter = ratelimit.NoopLimiter{}
@@ -68,6 +74,7 @@ func NewGateway(opts Options) (*Gateway, error) {
 	return &Gateway{
 		cfg:            opts.Config,
 		policies:       opts.Policies,
+		provider:       opts.Provider,
 		limiter:        opts.RateLimiter,
 		auditor:        opts.Auditor,
 		waf:            opts.WAF,
@@ -78,12 +85,32 @@ func NewGateway(opts Options) (*Gateway, error) {
 }
 
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			g.logger.Error("gateway_panic_recovered", "panic", recovered)
+			writeJSONError(w, http.StatusInternalServerError, "", "internal server error")
+		}
+	}()
+	if r.URL.Path == "/healthz" {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"status":"ok"}` + "\n"))
+		return
+	}
+	if r.URL.Path == "/metrics" {
+		metrics.Handler().ServeHTTP(w, r)
+		return
+	}
 	start := time.Now()
 	requestID := requestID()
 	recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 
 	clientIP := g.clientIP(r)
 	host := policy.NormalizeHost(r.Host)
+	if !policy.ValidHost(host) {
+		writeJSONError(recorder, http.StatusBadRequest, requestID, "invalid host")
+		return
+	}
 	event := audit.Event{
 		Timestamp:     time.Now().UTC(),
 		RequestID:     requestID,
@@ -99,20 +126,41 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		event.Status = recorder.status
 		event.LatencyMS = time.Since(start).Milliseconds()
+		metrics.ObserveRequest(event.AppID, event.Host, event.Action, event.Reason, event.Status, time.Since(start))
 		if g.auditor != nil {
 			g.auditor.Log(event)
 		}
 	}()
 
-	app, ok := g.policies.MatchHost(host)
-	if !ok {
-		event.Action = string(decision.ActionBlock)
-		event.Reason = "no_matching_app"
-		writeJSONError(recorder, http.StatusNotFound, requestID, "no matching app")
+	lookup := g.provider.Lookup(r.Context(), host)
+	if lookup.Warning != "" {
+		event.Reason = lookup.Warning
+		g.logger.Warn("policy_lookup_warning", "host", host, "reason", lookup.Warning, "request_id", requestID)
+	}
+	if lookup.FailOpen {
+		event.Action = string(decision.ActionAllow)
+		event.Reason = lookup.Reason
 		return
 	}
+	if !lookup.Found {
+		event.Action = string(decision.ActionBlock)
+		event.Reason = lookup.Reason
+		status := lookup.StatusCode
+		if status == 0 {
+			status = http.StatusNotFound
+		}
+		message := "no matching app"
+		if status == http.StatusServiceUnavailable {
+			message = "policy unavailable"
+		}
+		writeJSONError(recorder, status, requestID, message)
+		return
+	}
+	app := lookup.App
 	event.TenantID = app.TenantID
 	event.AppID = app.ID
+	event.PolicyID = app.PolicyID
+	event.PolicyVersion = app.PolicyVersion
 	event.Mode = string(app.Mode)
 
 	bodyPreview, bodyExceeded, err := g.prepareRequestBody(r)
@@ -128,8 +176,20 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	final := app.EvaluateIP(clientIP)
+	var observedCount *decision.Decision
+	rememberCount := func(got decision.Decision) {
+		if got.Action == decision.ActionCount && observedCount == nil {
+			copy := got
+			observedCount = &copy
+		}
+	}
 	if final.Action == decision.ActionAllow {
-		final = g.evaluateRateLimits(r.Context(), r, app, clientIP.String(), host)
+		rateLimitDecision := g.evaluateRateLimits(r.Context(), r, app, clientIP.String(), host)
+		if rateLimitDecision.Action == decision.ActionRateLimit || rateLimitDecision.Action == decision.ActionBlock || rateLimitDecision.Action == decision.ActionChallenge {
+			final = rateLimitDecision
+		} else {
+			rememberCount(rateLimitDecision)
+		}
 	}
 	if final.Action == decision.ActionAllow && bodyExceeded {
 		final = decision.Block("request_body_limit_exceeded", "waf:request_body_limit")
@@ -146,9 +206,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if customDecision.Action == decision.ActionBlock || customDecision.Reason == "custom_rule_allow" {
 			final = customDecision
 		} else if customDecision.Action == decision.ActionCount {
-			final = customDecision
+			rememberCount(customDecision)
 		}
 	}
+	terminalAllow := final.Action == decision.ActionAllow && final.Reason == "custom_rule_allow"
 	if final.Action == decision.ActionAllow {
 		wafDecision, err := g.waf.InspectRequest(r.Context(), r, bodyPreview, waf.PolicyContext{
 			RequestID: requestID,
@@ -165,33 +226,25 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if wafDecision != nil {
-			final = *wafDecision
-		}
-	} else if final.Action == decision.ActionCount && final.Reason == "custom_rule" {
-		wafDecision, err := g.waf.InspectRequest(r.Context(), r, bodyPreview, waf.PolicyContext{
-			RequestID: requestID,
-			AppID:     app.ID,
-			Host:      host,
-			ClientIP:  clientIP.String(),
-			Mode:      app.Mode,
-		})
-		if err != nil {
-			event.Action = string(decision.ActionBlock)
-			event.Reason = "waf_error"
-			g.logger.Warn("waf_inspection_failed", "error", err, "app_id", app.ID, "request_id", requestID)
-			writeJSONError(recorder, http.StatusBadRequest, requestID, "waf inspection failed")
-			return
-		}
-		if wafDecision != nil && wafDecision.Action != decision.ActionAllow {
-			final = *wafDecision
+			if wafDecision.Action == decision.ActionBlock || wafDecision.Action == decision.ActionRateLimit || wafDecision.Action == decision.ActionChallenge {
+				final = *wafDecision
+				terminalAllow = false
+			} else {
+				rememberCount(*wafDecision)
+			}
 		}
 	}
-	if final.Action == decision.ActionAllow && app.DefaultAction == decision.ActionBlock {
+	if final.Action == decision.ActionAllow && !terminalAllow && app.DefaultAction == decision.ActionBlock {
 		final = decision.Block("default_action", "default_action")
+	}
+	if final.Action == decision.ActionAllow && observedCount != nil {
+		final = *observedCount
 	}
 
 	enforced := decision.EnforcedAction(app.Mode, final)
-	event.Action = string(enforced)
+	event.Action = string(final.Action)
+	event.Enforced = app.Mode == decision.ModeBlock && final.WouldBlock()
+	event.WouldBlock = final.WouldBlock()
 	event.Reason = final.Reason
 	event.MatchedRuleID = final.MatchedRuleID
 	event.MatchedRuleName = final.MatchedRuleName
@@ -199,6 +252,9 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	event.Tags = final.Tags
 	event.AnomalyScore = final.AnomalyScore
 	if final.RateLimit != nil {
+		if final.Action == decision.ActionRateLimit {
+			metrics.IncRateLimited()
+		}
 		event.RateLimit = &audit.RateLimit{
 			Limit:     final.RateLimit.Limit,
 			Remaining: final.RateLimit.Remaining,
@@ -208,7 +264,7 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if app.Mode == decision.ModeBlock && final.WouldBlock() {
+	if enforced != decision.ActionAllow && app.Mode == decision.ModeBlock && final.WouldBlock() {
 		status := final.StatusCode
 		if status == 0 {
 			status = http.StatusForbidden
@@ -228,10 +284,12 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	proxy.ModifyResponse = func(resp *http.Response) error {
 		event.OriginStatus = resp.StatusCode
 		event.OriginLatencyMS = time.Since(originStart).Milliseconds()
+		metrics.ObserveOrigin(time.Since(originStart))
 		return nil
 	}
 	proxy.ErrorHandler = func(rw http.ResponseWriter, req *http.Request, err error) {
 		event.OriginLatencyMS = time.Since(originStart).Milliseconds()
+		metrics.ObserveOrigin(time.Since(originStart))
 		g.logger.Warn("origin_proxy_failed", "error", err, "app_id", app.ID, "request_id", requestID)
 		writeJSONError(rw, http.StatusBadGateway, requestID, "origin unavailable")
 	}

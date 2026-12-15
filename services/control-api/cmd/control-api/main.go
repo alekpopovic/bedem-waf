@@ -14,6 +14,7 @@ import (
 	"github.com/bedemwaf/bedemwaf/services/control-api/internal/auth"
 	"github.com/bedemwaf/bedemwaf/services/control-api/internal/config"
 	"github.com/bedemwaf/bedemwaf/services/control-api/internal/db"
+	"github.com/bedemwaf/bedemwaf/services/control-api/internal/events"
 	"github.com/bedemwaf/bedemwaf/services/control-api/internal/httpapi"
 )
 
@@ -37,6 +38,10 @@ func main() {
 		logger.Error("admin_api_key_required", "env", "BEDEMWAF_ADMIN_API_KEY")
 		os.Exit(1)
 	}
+	if cfg.GatewayAPIKey == "" {
+		logger.Error("gateway_api_key_required", "env", "BEDEMWAF_GATEWAY_API_KEY")
+		os.Exit(1)
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.DBPingTimeout)
 	defer cancel()
@@ -48,7 +53,22 @@ func main() {
 	repo := db.NewPostgresRepository(pool)
 	defer repo.Close()
 
-	api := httpapi.NewServer(repo, auth.NewStaticBearer(cfg.AdminAPIKey), logger)
+	eventStore, err := events.NewHTTPStore(events.Config{
+		URL:      cfg.ClickHouseURL,
+		Database: cfg.ClickHouseDatabase,
+		Username: cfg.ClickHouseUsername,
+		Password: cfg.ClickHousePassword,
+	}, nil)
+	if err != nil {
+		logger.Error("clickhouse_event_store_failed", "error", err)
+		os.Exit(1)
+	}
+
+	api := httpapi.NewServer(repo, eventStore, auth.NewStaticBearer(cfg.AdminAPIKey), auth.NewStaticBearer(cfg.GatewayAPIKey), logger)
+	api.ConfigureSecurity(httpapi.SecurityConfig{
+		RequestBodyLimitBytes: cfg.RequestBodyLimit,
+		CORSAllowedOrigins:    cfg.CORSAllowedOrigins,
+	})
 	server := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           api.Routes(),
@@ -56,6 +76,7 @@ func main() {
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 
 	go func() {
