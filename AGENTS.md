@@ -3,25 +3,13 @@
 This file gives Codex agents project-specific context for working in this
 repository.
 
-## Project
+## Project and active development path
 
-BedemWAF is a defensive, self-hosted managed WAF platform for applications behind
-NGINX origins.
+BedemWAF is a defensive self-hosted web application firewall. The existing Go gateway, API, worker, dashboard and Compose deployment remain a working reference. Develop the new product under `next/` from scratch. Do not change the running stack as a side effect of executing roadmap tasks.
 
-Core path:
+For a request to continue the BedemWAF Codex plan, read [the execution contract](codex/RUN.md) and [architecture](codex/ARCHITECTURE.md). From the repository root run `python3 codex/bedem.py check` and `python3 codex/bedem.py next`. Respect the current ID, resume active work and record real checks and recovery steps. Work on one prompt unless the user requested a batch. Commit `codex/history.json` and `codex/PROGRESS.md` with the completed task. Include the BW ID in the subject. Never infer completion from a roadmap or advance state for unrelated work.
 
-```text
-Internet -> BedemWAF Gateway -> NGINX Origin -> Application
-```
-
-Primary services:
-
-- `services/gateway`: Go reverse proxy and data-plane enforcement.
-- `services/control-api`: Go REST control plane backed by Postgres.
-- `services/worker`: Go async jobs for rule updates, enrichment, and retention.
-- `dashboard`: Next.js admin UI.
-- `deployments`: Local Docker Compose and infrastructure examples.
-- `docs`: Product, architecture, security, and implementation documentation.
+Build a Rust core with original rules, a primary C NGINX module and an optional new Go proxy sharing that core. One request takes one enforcement path. Standalone operation requires no control services. All managed functionality is self-hosted and part of Community Edition. No Coraza, third-party rule imports, public feeds, cloud services, remote CAPTCHA, public telemetry or external runtime integrations in the new implementation. Use maintained libraries for standard primitives and TLS.
 
 ## Safety Rules
 
@@ -108,16 +96,11 @@ Exceptions:
 GOCACHE=/tmp/bedemwaf-go-cache GOPATH=/tmp/bedemwaf-go GOMODCACHE=/tmp/bedemwaf-go/pkg/mod
 ```
 
-## Current MVP Direction
+## Continuation
 
-- Gateway: YAML config, host lookup, in-memory policy, IP blocklist, optional
-  Redis rate limiting, placeholder WAF interface, JSON audit logs, reverse proxy.
-- Control API: initial Postgres schema and migrations.
-- Dashboard: scaffold only.
-- Worker: scaffold only.
+[The ordered plan](codex/README.md) supersedes historical MVP task lists. The instructions here still apply to ordinary maintenance outside the queue. Keep original gateway behavior available for migration. Never claim support for an unverified platform or publish releases from the development queue.
 
-Detailed repo context lives in [`.codex/project.md`](.codex/project.md), and
-safe follow-up tasks live in [`.codex/backlog.md`](.codex/backlog.md).
+For plan changes run `python3 codex/tools/test_bedem.py` and `python3 codex/bedem.py check`. For changes to the board or package, also build the docs site.
 
 ## Review Checklist
 

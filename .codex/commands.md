@@ -1,4 +1,16 @@
-# Codex Command Recipes
+# Codex command recipes
+
+## Development queue
+
+```sh
+python3 codex/bedem.py check
+python3 codex/bedem.py next
+python3 codex/bedem.py board
+python3 codex/bedem.py export
+python3 codex/tools/test_bedem.py
+```
+
+Read [the execution contract](../codex/RUN.md) before changing queue state. Service commands below refer to the original gateway stack.
 
 Use these from the repository root unless otherwise noted.
 

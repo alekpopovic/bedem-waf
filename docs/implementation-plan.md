@@ -1,4 +1,8 @@
-# Implementation Plan
+# Implementation plan
+
+Follow the [active 240-prompt queue](../codex/README.md) for new work. The [execution contract](../codex/RUN.md) defines dependencies and release gates. The original implementation sequence below is historical.
+
+## Original gateway sequence
 
 This plan breaks BedemWAF into small pull requests that are easy to review,
 test, and roll back. Each PR should avoid broad rewrites and should leave the

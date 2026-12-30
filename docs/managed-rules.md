@@ -1,4 +1,8 @@
-# Managed Rules
+# Managed rules
+
+The [new engine](../codex/plan/06-detection.md) will use original Bedem rules only. The following metadata workflow belongs to the existing Go deployment.
+
+## Original gateway rules
 
 BedemWAF managed rules are versioned rule bundles that can be referenced by
 policies. The MVP starts with OWASP CRS-compatible files mounted from a local

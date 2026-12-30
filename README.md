@@ -1,8 +1,24 @@
+![BedemWAF · Self-hosted web application firewall](codex/brand/github/readme.jpg)
+
 # BedemWAF
 
-[![CI](https://github.com/alekpopovic/BedemWAF/actions/workflows/ci.yml/badge.svg)](https://github.com/alekpopovic/BedemWAF/actions/workflows/ci.yml)
-[![Docker](https://github.com/alekpopovic/BedemWAF/actions/workflows/docker.yml/badge.svg)](https://github.com/alekpopovic/BedemWAF/actions/workflows/docker.yml)
-[![Docs](https://github.com/alekpopovic/BedemWAF/actions/workflows/pages.yml/badge.svg)](https://github.com/alekpopovic/BedemWAF/actions/workflows/pages.yml)
+[CI](https://github.com/alekpopovic/bedem-waf/actions/workflows/ci.yml) · [Docker](https://github.com/alekpopovic/bedem-waf/actions/workflows/docker.yml) · [Docs](https://github.com/alekpopovic/bedem-waf/actions/workflows/pages.yml) · [Apache 2.0](https://github.com/alekpopovic/bedem-waf/blob/main/LICENSE)
+
+## Native NGINX module · development track
+
+The new Community Edition is planned around a first-party Rust engine, a native NGINX HTTP module and an optional Go gateway. The two adapters will share rules and decisions. Planned deployments include offline Linux hosts, containers and Kubernetes. Standalone installations will work without a dashboard or external security service.
+
+[Start with Codex](codex/README.md) · [Progress](codex/PROGRESS.md) · [Architecture](codex/ARCHITECTURE.md) · [Kubernetes](codex/KUBERNETES.md) · [Brand kit](codex/brand/README.md)
+
+```sh
+python3 codex/bedem.py next
+python3 codex/bedem.py board
+python3 codex/bedem.py export
+```
+
+The kit contains 240 implementation prompts across 24 phases through v2.0. Open the generated board and ZIP in `codex/dist/`. The module, new rules engine and chart are roadmap targets. The commands below run the existing gateway.
+
+## Current Go deployment
 
 BedemWAF is a self-hosted managed web application firewall platform for teams
 that want AWS WAF-style policy management while keeping enforcement in their own
@@ -13,11 +29,11 @@ make defensive traffic decisions before requests reach the application.
 Internet -> BedemWAF Gateway -> NGINX Origin -> Application
 ```
 
-The product has two halves:
+The current gateway stack has two parts.
 
 - A Go data plane gateway that reverse proxies traffic, inspects requests with
   Coraza and OWASP CRS-compatible rules, applies rate limits, and emits
-  redacted audit events.
+  redacted audit events. The Coraza adapter is disabled in the default Compose demo.
 - A managed control plane made of a Go REST API, background worker, and Next.js
   dashboard for configuring tenants, applications, origins, policies, rule
   groups, IP sets, rate limits, and event analytics.
@@ -67,13 +83,13 @@ Not included:
 
 ### Gateway
 
-The gateway is the data plane. It will proxy requests to configured NGINX
+The gateway is the current data plane. It can proxy requests to configured NGINX
 origins, inspect traffic with Coraza, enforce WAF/rate-limit decisions, and emit
 redacted structured audit events asynchronously.
 
 ### Control API
 
-The control API is the management plane. It will expose REST endpoints for
+The control API is the management plane. It exposes REST endpoints for
 tenants, apps, origins, policies, rule groups, IP sets, rate limits, and security
 events. Postgres is the source of truth for configuration.
 
@@ -206,7 +222,7 @@ docker compose --env-file ../.env.example config
 - Gateway, Control API, Dashboard, event storage, and demo policy publishing are
   wired for local development
 
-Next implementation steps:
+Historical gateway follow-ups are listed below. See the [development queue](codex/README.md) for the active plan.
 
 - Add production deployment manifests
 - Add proper dashboard session authentication

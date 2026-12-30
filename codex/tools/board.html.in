@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>BedemWAF · Development queue</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#102635;background:#f3f7f7}
+header{background:#081a27;color:white;padding:25px 0 35px}main,.top{width:min(1220px,92%);margin:auto}
+nav,.summary,.filters,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{justify-content:space-between;margin-bottom:27px}.brand{font-size:22px;font-weight:750;letter-spacing:-.7px;display:flex;align-items:center;gap:9px}
+i{font-style:normal;color:#36f3b4}small,.code{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.04em}
+small{color:#a5c4cf}h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.045em;line-height:1.2}
+.summary{justify-content:space-between;margin-bottom:18px}#meter{display:flex;gap:4px}
+#meter span{height:7px;border-radius:3px;background:#254254;flex:1}#meter .passed{background:#36f3b4}#meter .here{outline:1px solid #36f3b4}
+.filters{margin:24px 0 12px}.filters input{flex:1;min-width:130px}
+button,input,select{font:inherit;color:inherit;border:1px solid #c4d4d8;background:white;border-radius:8px;padding:10px 14px;max-width:100%}
+button,select{cursor:pointer}button:hover{border-color:#007254}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #009b76}
+.primary{background:#0b5147;color:white;border:1px solid #0b5147;font-weight:600}
+.layout{display:grid;grid-template-columns:minmax(300px,40%) minmax(0,1fr);gap:20px;align-items:start;margin:12px 0 36px}
+#list,article{background:#fff;border:1px solid #d4e2e3;border-radius:13px}#list{max-height:66vh;overflow:auto;padding:6px}
+#list button{display:grid;grid-template-columns:63px 1fr;gap:3px 10px;border:1px solid transparent;padding:12px;width:100%;text-align:left;align-items:baseline}
+#list button:hover{background:#f6fafa}#list button[aria-pressed=true]{background:#e1f8ef;border-color:#98dfc6}
+#list span{font-weight:600}#list em{grid-column:2;font:12px system-ui;color:#516a73}
+#list .code,article .code{color:#00664b}article{padding:clamp(18px,3vw,34px);overflow-wrap:anywhere}h2{line-height:1.18;font-size:28px;letter-spacing:-.035em;margin:12px 0}
+section p{margin:9px 0 18px}h3{margin:20px 0 5px;font-size:14px}.muted,#count{color:#506570;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b2231;color:#c6f6e8;padding:14px;font-size:13px;border-radius:7px}
+.actions{margin-top:20px}textarea{width:100%;height:180px;margin-top:12px}footer{margin:10px 0 35px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}#list{max-height:33vh}.filters>*{width:100%}.summary{gap:10px}}
+</style></head>
+<body><header><div class="top"><nav><div class="brand"><svg width="33" height="35" viewBox="0 0 64 68" aria-hidden="true"><path fill="#36f3b4" fill-rule="evenodd" d="M4 4H17V15H26V4H38V15H47V4H60V27L53 34L60 41V51L32 66L4 51Z M18 25V31H39L45 25Z M18 40V45L32 52L45 45V40Z"/></svg><span>Bedem<i>WAF</i></span></div><small>COMMUNITY  /  ROAD TO v2.0</small></nav>
+<div class="summary"><h1>Development queue</h1><span id="stats"></span></div><div id="meter"></div></div></header>
+<main><div class="filters"><input id="search" aria-label="Search the plan" placeholder="Search by ID, capability or file"><select id="version" aria-label="Phase"><option value="">All phases</option></select><select id="status" aria-label="State"><option value="">All states</option><option>ready</option><option>active</option><option>blocked</option><option>waiting</option><option>done</option></select><button id="current">Jump to current</button></div>
+<div id="count" role="status"></div>
+<div class="layout"><div id="list" aria-label="Prompts"></div><article id="detail"></article></div>
+<footer class="muted">Read-only snapshot · Run <code>python3 codex/bedem.py board</code> after updating the local Git history to refresh this file.</footer></main>
+<script>
+const rows=@@DATA@@;
+const $=id=>document.getElementById(id), make=(tag,s,cls='')=>{const e=document.createElement(tag);e.textContent=s;e.className=cls;return e};
+const current=rows.find(r=>r.status!=='done')||rows[rows.length-1];
+const done=rows.filter(r=>r.status==='done').length;
+$('stats').textContent=done+' / '+rows.length+' completed   ·   '+(done===rows.length?'Complete':current.id+' '+current.status);
+for(const r of rows.filter(r=>r.gate)){
+ $('version').add(new Option(r.version+' · '+r.phase,r.version));
+ const bar=make('span','',r.status==='done'?'passed':r.version===current.version?'here':'');
+ bar.title=r.version+' · '+r.phase;$('meter').append(bar)
+}
+let picked=rows.find(r=>'#'+r.id===location.hash)||current;
+function detail(r){
+ const d=$('detail');d.replaceChildren();
+ if(!r){d.append(make('p','No matches. Try a different filter.'));return}
+ const parts=r.body.split('\n\n');
+ d.append(make('div',r.id+'  /  '+r.version+'  /  '+r.status.toUpperCase()+(r.gate?'  /  GATE':''),'code'),make('h2',r.name),make('p',r.goal,'muted'),make('pre',parts[0].split('`')[1]));
+ const section=make('section','');
+ section.append(make('p',parts[1]),make('h3','Acceptance'),make('p',parts[2].split(' — ').slice(1).join(' — ')),make('h3',r.gate?'Gate suite':'Phase suite once available'),make('pre',r.suite),make('p',r.depends?'Requires '+r.depends+' to be done.':'First prompt · No prerequisites.','muted'));
+ const actions=make('div','','actions'),copy=make('button','Copy prompt','primary'),link=make('button','Show prompt'),raw=make('textarea','');
+ raw.readOnly=true;raw.value=r.prompt;raw.hidden=true;raw.setAttribute('aria-label','Full prompt');
+ link.onclick=()=>{raw.hidden=!raw.hidden;link.textContent=raw.hidden?'Show prompt':'Hide prompt'};
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(r.prompt);copy.textContent='Copied'}catch{raw.hidden=false;raw.select();copy.textContent='Selected · copy manually'}};
+ actions.append(copy,link);d.append(section,actions,raw)
+}
+function select(r){picked=r;for(const b of $('list').children)b.setAttribute('aria-pressed',String(b.dataset.id===r.id));detail(r);location.hash=r.id}
+function render(){
+ const q=$('search').value.toLowerCase().trim(),v=$('version').value,s=$('status').value;
+ const subset=rows.filter(r=>(!v||r.version===v)&&(!s||r.status===s)&&(r.name+r.id+r.phase+r.body).toLowerCase().includes(q));
+ if(!subset.includes(picked))picked=subset[0];$('list').replaceChildren();$('count').textContent=subset.length+' prompts shown';
+ for(const r of subset){
+  const b=make('button','');b.dataset.id=r.id;b.setAttribute('aria-pressed',String(r===picked));b.append(make('span',r.id,'code'),make('span',r.name),make('em',r.version+' · '+r.status+(r.gate?' · gate':'')));
+  b.onclick=()=>select(r);$('list').append(b)
+ }
+ detail(picked);const sel=$('list').querySelector('[aria-pressed=true]');if(sel)$('list').scrollTop=sel.offsetTop-$('list').offsetTop-8;
+}
+for(const k of ['search','version','status'])$(k).oninput=render;
+$('current').onclick=()=>{for(const k of ['search','version','status'])$(k).value='';picked=current;render();select(current)};
+render()
+</script></body></html>

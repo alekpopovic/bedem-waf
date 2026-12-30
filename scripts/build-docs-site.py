@@ -4,9 +4,10 @@
 from __future__ import annotations
 
 import html
-import os
 import re
 import shutil
+import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,9 +56,16 @@ def inline_markdown(value: str) -> str:
     def link(match: re.Match[str]) -> str:
         label = match.group(1)
         href = match.group(2)
-        href = href.replace("docs/", "").replace(".md", ".html")
-        if href == "README.html":
+        if href.startswith(("codex/", "../codex/")):
+            href = "https://github.com/alekpopovic/bedem-waf/blob/main/" + href.removeprefix("../")
+        elif href.startswith("docs/"):
+            source = ROOT / href
+            href = next((page_url(p) for p in PAGES if p.source == source),
+                        "https://github.com/alekpopovic/bedem-waf/blob/main/" + href)
+        elif href == "README.md":
             href = "index.html"
+        elif href.endswith(".md") and "/" not in href:
+            href = href[:-3] + ".html"
         return f'<a href="{html.escape(href)}">{label}</a>'
 
     return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, escaped)
@@ -78,6 +86,11 @@ def markdown_to_html(markdown: str) -> tuple[str, list[tuple[int, str, str]]]:
 
     for raw_line in markdown.splitlines():
         line = raw_line.rstrip()
+
+        if not in_code and line.startswith("![") and line.endswith("(codex/brand/github/readme.jpg)"):
+            parts.append('<img src="assets/bedem.jpg" width="1600" height="520" '
+                         'style="width:100%;height:auto" alt="BedemWAF · Self-hosted web application firewall">')
+            continue
 
         if line.startswith("```"):
             fence_lang = line[3:].strip()
@@ -194,6 +207,7 @@ def render_page(page: Page) -> str:
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{title}</title>
+    <link rel="icon" href="assets/favicon.svg">
     <meta name="description" content="BedemWAF technical documentation">
     <script>
       window.tailwind = window.tailwind || {{}};
@@ -232,7 +246,10 @@ def render_page(page: Page) -> str:
             <span class="hidden dark:inline">Light</span>
           </button>
         </div>
-        <p class="tagline">Self-hosted managed WAF for NGINX origins.</p>
+        <p class="tagline">Self-hosted web application firewall</p>
+        <p class="nav-section">Development</p>
+        <a class="nav-link" href="board.html">Codex board</a>
+        <a class="nav-link" href="BedemWAF-Codex-to-v2.0.zip" download>Download Codex kit</a>
         <nav class="nav">{nav}</nav>
       </aside>
 
@@ -563,6 +580,15 @@ def main() -> None:
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     write_assets()
+    kit = ROOT / "codex"
+    shutil.copyfile(kit / "brand/github/readme.jpg", OUT / "assets/bedem.jpg")
+    shutil.copyfile(kit / "brand/icons/favicon.svg", OUT / "assets/favicon.svg")
+    for action, output, destination in (
+        ("board", "Board.html", "board.html"),
+        ("export", "BedemWAF-Codex-to-v2.0.zip", "BedemWAF-Codex-to-v2.0.zip"),
+    ):
+        subprocess.run([sys.executable, str(kit / "bedem.py"), action], check=True)
+        shutil.copyfile(kit / "dist" / output, OUT / destination)
 
     for page in PAGES:
         if not page.source.exists():

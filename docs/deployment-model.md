@@ -1,4 +1,8 @@
-# Deployment Model
+# Deployment model
+
+For the planned native and standalone modes see [the deployment decision](../codex/ARCHITECTURE.md) and [Kubernetes plan](../codex/KUBERNETES.md). The following deployments use the existing Go gateway.
+
+## Current topology
 
 BedemWAF is designed to be self-hosted. The gateway sits in front of NGINX
 origins, while the control plane manages configuration and events.

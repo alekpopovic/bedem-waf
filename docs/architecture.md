@@ -1,5 +1,9 @@
 # Architecture
 
+The [native development plan](../codex/ARCHITECTURE.md) defines the new engine, NGINX module, optional gateway and private management services. The following sections describe the existing gateway deployment.
+
+## Current gateway
+
 BedemWAF is a self-hosted managed WAF platform that protects HTTP applications
 by placing a Go gateway in front of NGINX origins.
 
