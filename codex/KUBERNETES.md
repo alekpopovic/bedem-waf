@@ -1,6 +1,6 @@
 # Kubernetes installation plan
 
-**Target state** — BW-141 through BW-150 introduce the chart. BW-211 through BW-220 qualify the optional fleet installation. The current Compose demo is independent of these future artifacts.
+**Target state** — BW-467 through BW-500 introduce the chart. BW-701 through BW-733 qualify the optional fleet installation. The current Compose demo is independent of these future artifacts.
 
 ## Select one upstream for an existing route
 

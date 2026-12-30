@@ -2,90 +2,40 @@
 
 Build an original local TypeScript console using Next.js and the supplied identity. Include all administration features in Community Edition.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next/web/console && npm run typecheck && npm run lint && npm test && npm run build
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-131 · Initialize the private console
-
-**Target** `next/web/console`
-
-Create a fresh locked project with local assets, strict types, accessible navigation and the repo brand tokens. Disable telemetry, external scripts and remote font requests. Define test commands.
-
-**Acceptance** — A clean offline build and browser smoke test use no external domains. Empty and unavailable states remain legible.
-
-## BW-132 · Connect local sessions
-
-**Target** `next/web/console/src/auth`
-
-Implement bootstrap, login, local second factor, recovery, session expiry and route guards through the private same-origin API. Keep secrets server-side.
-
-**Acceptance** — A revoked session returns to login without retaining privileged data in history or persistent browser storage.
-
-## BW-133 · Create fleet overview
-
-**Target** `next/web/console/src/fleet`
-
-Show application health, adapter, generation, rollout cohort, last contact, blocked requests and coverage by time window. Clearly identify stale or partial data.
-
-**Acceptance** — A disconnected node is never shown as healthy. Switching tenants clears cached records and open detail panels.
-
-## BW-134 · Design rule editing
-
-**Target** `next/web/console/src/policy`
-
-Build a guided rule composer, structured policy editor, field selectors, diagnostics, ordering preview and draft comparison. Share compiler validation through control endpoints.
-
-**Acceptance** — Editing a policy in either view preserves supported fields. A rejected draft displays the failing path and leaves the active version unchanged.
-
-## BW-135 · Explain one decision
-
-**Target** `next/web/console/src/events`
-
-Build a keyboard-accessible event explorer with time filters, bounded cursors and a reason timeline. Show proposed versus applied status, rule owner, generation and missing evidence.
-
-**Acceptance** — An analyst can distinguish a count event from an actual block without inspecting raw requests.
-
-## BW-136 · Review safe deployments
-
-**Target** `next/web/console/src/rollout`
-
-Show simulation coverage, diff, approvals, canary cohorts, rollout history, version conflicts and rollback controls. Require confirmation for a block transition.
-
-**Acceptance** — Incomplete coverage is visible before approval. A read-only user cannot trigger publication via direct API calls.
-
-## BW-137 · Manage access and lists
-
-**Target** `next/web/console/src/settings`
-
-Add site bindings, local user roles, key rotation status, CIDR list editing, temporary bans and exception expiry. Surface restricted actions only to permitted roles.
-
-**Acceptance** — Expired exceptions disappear from active totals. A user can revoke a node and verify the resulting state.
-
-## BW-138 · Build real-time local views
-
-**Target** `next/web/console/src/live`
-
-Use bounded same-origin event updates with cursor recovery, polling fallback, reduced motion and accessible status text. Include local alert acknowledgement and mute expiry.
-
-**Acceptance** — Reconnect after a gap reconciles counts without duplicated rows. An expired login ends the stream.
-
-## BW-139 · Provide export and diagnostics
-
-**Target** `next/web/console/src/reports`
-
-Create filtered local JSON and spreadsheet-safe CSV exports plus a printable report covering action trends, retention, incidents and coverage. Require server-side access checks.
-
-**Acceptance** — Exported totals reconcile to the selected range. Formula-like values are inert and another tenant’s data cannot enter the file.
-
-## BW-140 · Gate Community usability
-
-**Target** `next/docs/releases/0.14.md`
-
-Exercise local owner and analyst journeys at desktop and mobile widths with keyboard-only navigation and a disconnected browser network except the local host.
-
-**Acceptance** — A new operator can enroll, simulate, publish in count, investigate and roll back. No hosted service or license key gates a feature.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-434 | [Initialize the private console · define examples](../prompts/14-console/BW-434.md) | medium |
+| BW-435 | [Initialize the private console · implement](../prompts/14-console/BW-435.md) | high |
+| BW-436 | [Initialize the private console · verify integration](../prompts/14-console/BW-436.md) | high |
+| BW-437 | [Connect local sessions · define examples](../prompts/14-console/BW-437.md) | medium |
+| BW-438 | [Connect local sessions · implement](../prompts/14-console/BW-438.md) | high |
+| BW-439 | [Connect local sessions · verify integration](../prompts/14-console/BW-439.md) | high |
+| BW-440 | [Create fleet overview · define examples](../prompts/14-console/BW-440.md) | medium |
+| BW-441 | [Create fleet overview · implement](../prompts/14-console/BW-441.md) | high |
+| BW-442 | [Create fleet overview · verify integration](../prompts/14-console/BW-442.md) | high |
+| BW-443 | [Design rule editing · define examples](../prompts/14-console/BW-443.md) | medium |
+| BW-444 | [Design rule editing · implement](../prompts/14-console/BW-444.md) | high |
+| BW-445 | [Design rule editing · verify integration](../prompts/14-console/BW-445.md) | high |
+| BW-446 | [Explain one decision · define examples](../prompts/14-console/BW-446.md) | medium |
+| BW-447 | [Explain one decision · implement](../prompts/14-console/BW-447.md) | high |
+| BW-448 | [Explain one decision · verify integration](../prompts/14-console/BW-448.md) | high |
+| BW-449 | [Review safe deployments · define examples](../prompts/14-console/BW-449.md) | medium |
+| BW-450 | [Review safe deployments · implement](../prompts/14-console/BW-450.md) | high |
+| BW-451 | [Review safe deployments · verify integration](../prompts/14-console/BW-451.md) | high |
+| BW-452 | [Manage access and lists · define examples](../prompts/14-console/BW-452.md) | medium |
+| BW-453 | [Manage access and lists · implement](../prompts/14-console/BW-453.md) | high |
+| BW-454 | [Manage access and lists · verify integration](../prompts/14-console/BW-454.md) | high |
+| BW-455 | [Build real-time local views · define examples](../prompts/14-console/BW-455.md) | medium |
+| BW-456 | [Build real-time local views · implement](../prompts/14-console/BW-456.md) | high |
+| BW-457 | [Build real-time local views · verify integration](../prompts/14-console/BW-457.md) | high |
+| BW-458 | [Provide export and diagnostics · define examples](../prompts/14-console/BW-458.md) | medium |
+| BW-459 | [Provide export and diagnostics · implement](../prompts/14-console/BW-459.md) | high |
+| BW-460 | [Provide export and diagnostics · verify integration](../prompts/14-console/BW-460.md) | high |
+| BW-461 | [Create a reusable local error and recovery panel](../prompts/14-console/BW-461.md) | high |
+| BW-462 | [Persist non-sensitive per-user display preferences with reset](../prompts/14-console/BW-462.md) | high |
+| BW-463 | [Add a screen-reader friendly summary for dashboard charts](../prompts/14-console/BW-463.md) | high |
+| BW-464 | [Gate Community usability · evidence inventory](../prompts/14-console/BW-464.md) | medium |
+| BW-465 | [Gate Community usability · recovery rehearsal](../prompts/14-console/BW-465.md) | high |
+| BW-466 | [Gate Community usability · final decision](../prompts/14-console/BW-466.md) | xhigh |

@@ -2,90 +2,41 @@
 
 Own the rule format and evaluation model. Keep rule authoring declarative and bounded.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && cargo test --offline --locked --workspace
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-021 · Write a versioned schema
-
-**Target** `next/contracts/policy/v1`
-
-Define strict local YAML with IDs, scopes, selectors, allowed operators, mode, exception expiry and defaults. Reject duplicate definitions, unbounded expansion, unknown options and URLs.
-
-**Acceptance** — Round-trip a two-route policy. A misspelled mode and a remote include produce located diagnostics.
-
-## BW-022 · Build typed selectors
-
-**Target** `next/core/src/policy/fields.rs`
-
-Implement path, method, host, media type, header, cookie name, query, CIDR and metadata access with explicit any/all semantics.
-
-**Acceptance** — Absent values do not equal empty. Repeated names and case-insensitive headers match the contract.
-
-## BW-023 · Limit operator cost
-
-**Target** `next/core/src/policy/operators.rs`
-
-Implement exact, prefix, range, set, bounded pattern and CIDR matching. Precompile patterns with a linear-time library and memory limits. Exclude user scripts.
-
-**Acceptance** — Unsupported constructs fail compilation. Equivalent literal and set policies agree on a small fixture set.
-
-## BW-024 · Compose conditions
-
-**Target** `next/core/src/policy/tree.rs`
-
-Support all, any, negation and scoped labels with bounded nesting, branch count and short circuiting. Validate label dependencies and reject cycles.
-
-**Acceptance** — Truth tables include missing fields. A cycle and over-depth tree fail before activation.
-
-## BW-025 · Order groups and actions
-
-**Target** `next/core/src/policy/order.rs`
-
-Define numeric group priority, stable rule tie handling, terminal actions, skip-by-ID constraints and per-rule count. Reserve immutable mandatory checks.
-
-**Acceptance** — Reshuffling YAML map keys preserves decisions. A scoped skip leaves other rules and mandatory checks active.
-
-## BW-026 · Compile immutable plans
-
-**Target** `next/core/src/policy/compiler.rs`
-
-Turn validated policies into indexed plans by application, route and phase. Include version, digest, build limits and normalized diffs.
-
-**Acceptance** — Semantically equivalent documents compile identically. A changed action appears in the diff without leaking field values.
-
-## BW-027 · Implement local policy CLI
-
-**Target** `next/cli/policy`
-
-Provide lint, explain, diff and dry-run for synthetic request descriptions. Return distinct exit codes for invalid plans, denied cases and incompatible versions.
-
-**Acceptance** — A user can identify the deciding rule from a fixture without printing a sensitive header or starting a server.
-
-## BW-028 · Manage exceptions
-
-**Target** `next/core/src/policy/exceptions.rs`
-
-Require reason, owner, expiry and exact rule or field scope. Emit expiry warnings and reject overly broad exceptions by default.
-
-**Acceptance** — Time-controlled tests show expiry restores one rule while unrelated apps and fields stay protected.
-
-## BW-029 · Build profile inheritance
-
-**Target** `next/core/src/policy/merge.rs`
-
-Merge fleet baseline, site and route overrides with protected minimums. Report final values and the source of each value without secrets.
-
-**Acceptance** — A location can tighten request size. A forbidden relaxation fails with a clear source path.
-
-## BW-030 · Gate the policy contract
-
-**Target** `next/docs/releases/0.3.md`
-
-Freeze initial fixtures and CLI examples. Compare reference and indexed execution across each rule family with deterministic synthetic data.
-
-**Acceptance** — No unexplained mismatches, unbounded patterns or hidden network dependencies remain. Record schema change procedure.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-067 | [Write a versioned schema · define examples](../prompts/03-policy/BW-067.md) | medium |
+| BW-068 | [Write a versioned schema · implement](../prompts/03-policy/BW-068.md) | high |
+| BW-069 | [Write a versioned schema · verify integration](../prompts/03-policy/BW-069.md) | high |
+| BW-070 | [Build typed selectors · define examples](../prompts/03-policy/BW-070.md) | medium |
+| BW-071 | [Build typed selectors · implement](../prompts/03-policy/BW-071.md) | high |
+| BW-072 | [Build typed selectors · verify integration](../prompts/03-policy/BW-072.md) | high |
+| BW-073 | [Limit operator cost · define examples](../prompts/03-policy/BW-073.md) | medium |
+| BW-074 | [Limit operator cost · implement](../prompts/03-policy/BW-074.md) | high |
+| BW-075 | [Limit operator cost · verify integration](../prompts/03-policy/BW-075.md) | high |
+| BW-076 | [Compose conditions · define examples](../prompts/03-policy/BW-076.md) | medium |
+| BW-077 | [Compose conditions · implement](../prompts/03-policy/BW-077.md) | high |
+| BW-078 | [Compose conditions · verify integration](../prompts/03-policy/BW-078.md) | high |
+| BW-079 | [Order groups and actions · define examples](../prompts/03-policy/BW-079.md) | medium |
+| BW-080 | [Order groups and actions · implement](../prompts/03-policy/BW-080.md) | high |
+| BW-081 | [Order groups and actions · verify integration](../prompts/03-policy/BW-081.md) | high |
+| BW-082 | [Compile immutable plans · define examples](../prompts/03-policy/BW-082.md) | medium |
+| BW-083 | [Compile immutable plans · implement](../prompts/03-policy/BW-083.md) | high |
+| BW-084 | [Compile immutable plans · verify integration](../prompts/03-policy/BW-084.md) | high |
+| BW-085 | [Implement local policy CLI · define examples](../prompts/03-policy/BW-085.md) | medium |
+| BW-086 | [Implement local policy CLI · implement](../prompts/03-policy/BW-086.md) | high |
+| BW-087 | [Implement local policy CLI · verify integration](../prompts/03-policy/BW-087.md) | high |
+| BW-088 | [Manage exceptions · define examples](../prompts/03-policy/BW-088.md) | medium |
+| BW-089 | [Manage exceptions · implement](../prompts/03-policy/BW-089.md) | high |
+| BW-090 | [Manage exceptions · verify integration](../prompts/03-policy/BW-090.md) | high |
+| BW-091 | [Build profile inheritance · define examples](../prompts/03-policy/BW-091.md) | medium |
+| BW-092 | [Build profile inheritance · implement](../prompts/03-policy/BW-092.md) | high |
+| BW-093 | [Build profile inheritance · verify integration](../prompts/03-policy/BW-093.md) | high |
+| BW-094 | [Generate local language reference from the supported selector and operator registry](../prompts/03-policy/BW-094.md) | high |
+| BW-095 | [Build a policy cost estimator with per-group work limits](../prompts/03-policy/BW-095.md) | high |
+| BW-096 | [Provide a local explain tree for inherited policy values](../prompts/03-policy/BW-096.md) | high |
+| BW-097 | [Implement backward-read checks for frozen schema examples](../prompts/03-policy/BW-097.md) | high |
+| BW-098 | [Gate the policy contract · evidence inventory](../prompts/03-policy/BW-098.md) | medium |
+| BW-099 | [Gate the policy contract · recovery rehearsal](../prompts/03-policy/BW-099.md) | high |
+| BW-100 | [Gate the policy contract · final decision](../prompts/03-policy/BW-100.md) | xhigh |

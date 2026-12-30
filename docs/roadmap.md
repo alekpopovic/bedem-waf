@@ -2,11 +2,11 @@
 
 The [development catalog](../codex/README.md) is the active roadmap. Read [the architectural decision](../codex/ARCHITECTURE.md) and [security coverage](../codex/COVERAGE.md) before implementing a new capability.
 
-- **BW-001 through BW-060** cover the reference inventory, new Rust engine, policy compiler, native NGINX adapter, request bodies and original detection rules.
-- **BW-061 through BW-110** cover the independent gateway, native profiles, local quotas, bot controls and atomic activation.
-- **BW-111 through BW-160** cover self-hosted management, events, the Community console, Kubernetes and the first stable candidate.
-- **BW-161 through BW-220** cover API contracts, account abuse, application profiles, response controls, adaptive recommendations and fleet resilience.
-- **BW-221 through BW-240** qualify extended edge coverage and the v2.0 candidate.
+- **BW-001 through BW-200** cover the reference inventory, new Rust engine, policy compiler, native NGINX adapter, request bodies and original detection rules.
+- **BW-201 through BW-366** cover the independent gateway, native profiles, local quotas, bot controls and atomic activation.
+- **BW-367 through BW-533** cover self-hosted management, events, the Community console, Kubernetes and the first stable candidate.
+- **BW-534 through BW-733** cover API contracts, account abuse, application profiles, response controls, adaptive recommendations and fleet resilience.
+- **BW-734 through BW-800** qualify extended edge coverage and the v2.0 candidate.
 
 No external security service, remote feed or hosted identity dependency is part of this track. Standalone and managed features remain available in Community Edition.
 

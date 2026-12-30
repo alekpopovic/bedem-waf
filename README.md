@@ -11,12 +11,13 @@ The new Community Edition is planned around a first-party Rust engine, a native 
 [Start with Codex](codex/README.md) · [Progress](codex/PROGRESS.md) · [Architecture](codex/ARCHITECTURE.md) · [Kubernetes](codex/KUBERNETES.md) · [Brand kit](codex/brand/README.md)
 
 ```sh
+python3 codex/bedem.py run --dry-run
 python3 codex/bedem.py next
 python3 codex/bedem.py board
 python3 codex/bedem.py export
 ```
 
-The kit contains 240 implementation prompts across 24 phases through v2.0. Open the generated board and ZIP in `codex/dist/`. The module, new rules engine and chart are roadmap targets. The commands below run the existing gateway.
+The kit contains 800 individual prompts across 24 phases through v2.0. Open the generated board and ZIP in `codex/dist/`. The module, new rules engine and chart are roadmap targets. The commands below run the existing gateway.
 
 ## Current Go deployment
 

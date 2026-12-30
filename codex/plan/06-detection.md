@@ -2,90 +2,41 @@
 
 Author original defensive detectors and policy packs. No Coraza, ModSecurity, imported CRS or remote feeds.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && cargo test --offline --locked --workspace && sh tests/nginx/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-051 · Create rule registry
-
-**Target** `next/rules/registry`
-
-Define Bedem IDs, descriptions, owner, confidence, cost, revision, applicable fields and false-positive notes. Validate metadata and reserve ranges per family.
-
-**Acceptance** — Duplicate IDs, missing tests and invalid confidence fail the registry check. Every entry traces to an original rule.
-
-## BW-052 · Check protocol consistency
-
-**Target** `next/core/src/detect/protocol.rs`
-
-Classify inconsistent HTTP metadata, declared media types, application method restrictions and unexpected parameter shape using the parsed contract. Delegate wire parsing to the server.
-
-**Acceptance** — Normal proxy metadata stays clean. Synthetic inconsistent metadata yields a specific count label without altering forwarding.
-
-## BW-053 · Score query-language indicators
-
-**Target** `next/core/src/detect/query.rs`
-
-Build a bounded contextual classifier for SQL and document-query syntax using abstract token categories and expected field types. Keep free-text inputs separate.
-
-**Acceptance** — Benign search text, apostrophes and developer prose stay within the false-positive budget. Synthetic token categories exercise every decision branch.
-
-## BW-054 · Classify markup contexts
-
-**Target** `next/core/src/detect/markup.rs`
-
-Use a bounded state model for unexpected active markup in plain-text fields. Respect declared rich text, encoded content and structured input contexts.
-
-**Acceptance** — Documentation and rich-text fixtures remain usable. Abstract disallowed-context fixtures produce a stable evidence label.
-
-## BW-055 · Guard filesystem semantics
-
-**Target** `next/core/src/detect/path.rs`
-
-Apply route-specific path and file reference constraints on normalized views, including restricted internal paths and allowed extensions. Avoid filesystem access.
-
-**Acceptance** — Legitimate Unicode filenames and public assets match expected policy. Out-of-scope path classifications produce a count event.
-
-## BW-056 · Protect command and template fields
-
-**Target** `next/core/src/detect/context.rs`
-
-Model restricted identifiers, template controls and interpreter-like token sequences for configured fields. Never execute or render customer input.
-
-**Acceptance** — Ordinary punctuation and technical documentation pass. A synthetic forbidden token class affects only the selected field.
-
-## BW-057 · Constrain destination fields
-
-**Target** `next/core/src/detect/destination.rs`
-
-Respect configured scheme, host and network allowlists for URL-bearing inputs. Classify unexpected destinations without making DNS or HTTP requests.
-
-**Acceptance** — Local test labels exercise accepted, unknown and forbidden classes. The evaluator opens no socket and makes no claims about final application resolution.
-
-## BW-058 · Combine signals transparently
-
-**Target** `next/core/src/detect/score.rs`
-
-Add per-family caps, stable reason order, weights, sensitivity profiles and route thresholds. Prevent repeated labels from inflating the same signal.
-
-**Acceptance** — At-threshold and below-threshold fixtures explain score contributions. Count mode records the same proposal as block mode.
-
-## BW-059 · Ship the baseline ruleset
-
-**Target** `next/rules/baseline`
-
-Assemble versioned conservative, balanced and strict profiles with count first, granular exclusions and documented coverage gaps. Provide an offline update diff.
-
-**Acceptance** — Golden business fixtures measure each profile separately. Reverting a ruleset restores previous IDs and decisions.
-
-## BW-060 · Gate original detections
-
-**Target** `next/docs/releases/0.6.md`
-
-Record authorship, evaluated categories, benign false-positive denominators, synthetic label coverage and limits. Run full policy and native suites.
-
-**Acceptance** — No third-party rule files ship. No unmeasured detection or cloud-equivalence claims appear in the release report.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-167 | [Create rule registry · define examples](../prompts/06-detection/BW-167.md) | medium |
+| BW-168 | [Create rule registry · implement](../prompts/06-detection/BW-168.md) | high |
+| BW-169 | [Create rule registry · verify integration](../prompts/06-detection/BW-169.md) | high |
+| BW-170 | [Check protocol consistency · define examples](../prompts/06-detection/BW-170.md) | medium |
+| BW-171 | [Check protocol consistency · implement](../prompts/06-detection/BW-171.md) | high |
+| BW-172 | [Check protocol consistency · verify integration](../prompts/06-detection/BW-172.md) | high |
+| BW-173 | [Score query-language indicators · define examples](../prompts/06-detection/BW-173.md) | medium |
+| BW-174 | [Score query-language indicators · implement](../prompts/06-detection/BW-174.md) | high |
+| BW-175 | [Score query-language indicators · verify integration](../prompts/06-detection/BW-175.md) | high |
+| BW-176 | [Classify markup contexts · define examples](../prompts/06-detection/BW-176.md) | medium |
+| BW-177 | [Classify markup contexts · implement](../prompts/06-detection/BW-177.md) | high |
+| BW-178 | [Classify markup contexts · verify integration](../prompts/06-detection/BW-178.md) | high |
+| BW-179 | [Guard filesystem semantics · define examples](../prompts/06-detection/BW-179.md) | medium |
+| BW-180 | [Guard filesystem semantics · implement](../prompts/06-detection/BW-180.md) | high |
+| BW-181 | [Guard filesystem semantics · verify integration](../prompts/06-detection/BW-181.md) | high |
+| BW-182 | [Protect command and template fields · define examples](../prompts/06-detection/BW-182.md) | medium |
+| BW-183 | [Protect command and template fields · implement](../prompts/06-detection/BW-183.md) | high |
+| BW-184 | [Protect command and template fields · verify integration](../prompts/06-detection/BW-184.md) | high |
+| BW-185 | [Constrain destination fields · define examples](../prompts/06-detection/BW-185.md) | medium |
+| BW-186 | [Constrain destination fields · implement](../prompts/06-detection/BW-186.md) | high |
+| BW-187 | [Constrain destination fields · verify integration](../prompts/06-detection/BW-187.md) | high |
+| BW-188 | [Combine signals transparently · define examples](../prompts/06-detection/BW-188.md) | medium |
+| BW-189 | [Combine signals transparently · implement](../prompts/06-detection/BW-189.md) | high |
+| BW-190 | [Combine signals transparently · verify integration](../prompts/06-detection/BW-190.md) | high |
+| BW-191 | [Ship the baseline ruleset · define examples](../prompts/06-detection/BW-191.md) | medium |
+| BW-192 | [Ship the baseline ruleset · implement](../prompts/06-detection/BW-192.md) | high |
+| BW-193 | [Ship the baseline ruleset · verify integration](../prompts/06-detection/BW-193.md) | high |
+| BW-194 | [Build an offline provenance checker for every Bedem rule](../prompts/06-detection/BW-194.md) | high |
+| BW-195 | [Add multilingual benign editorial and code documentation fixtures](../prompts/06-detection/BW-195.md) | high |
+| BW-196 | [Surface overlapping signals in a score attribution report](../prompts/06-detection/BW-196.md) | high |
+| BW-197 | [Add review expiry for rule confidence changes](../prompts/06-detection/BW-197.md) | high |
+| BW-198 | [Gate original detections · evidence inventory](../prompts/06-detection/BW-198.md) | medium |
+| BW-199 | [Gate original detections · recovery rehearsal](../prompts/06-detection/BW-199.md) | high |
+| BW-200 | [Gate original detections · final decision](../prompts/06-detection/BW-200.md) | xhigh |

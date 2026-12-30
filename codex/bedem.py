@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BedemWAF development queue. Local files only. No shell or model invocation."""
+"""BedemWAF development queue. Only the run subcommand launches Codex."""
 from __future__ import annotations
 
 import argparse
@@ -10,21 +10,15 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import shlex
+from itertools import groupby
 import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
 JOURNAL = "history.json"
 PROGRESS = "PROGRESS.md"
-RULES = """Read AGENTS.md, codex/RUN.md, codex/ARCHITECTURE.md and the named phase.
-Run python3 codex/bedem.py next. Work on this ID only if it is current.
-Start it before editing, or continue the active task. For a blocker, verify
-the fix before resuming. Build the deliverable in next/ from first principles.
-Keep the legacy deployment intact. No external service, telemetry, Coraza,
-imported rule pack or live traffic. Use synthetic local tests. Record the
-actual checks, outcomes and rollback with the tracker. Never mark skipped
-requirements complete. Follow the repository completion workflow and stop
-after this ID. Never publish a release, tag or deploy from a plan prompt."""
 
 
 def require(test, why):
@@ -33,33 +27,37 @@ def require(test, why):
 
 
 def catalog(root):
-    rows = []
-    seen = set()
-    phases = sorted((root / "plan").glob("*.md"))
-    require(len(phases) == 24, "Expected 24 versioned phases")
-    for index, path in enumerate(phases, 1):
-        parts = path.read_text(encoding="utf8").strip().split("\n## ")
-        require(path.name.startswith(f"{index:02}-") and len(parts) == 11, path.name)
-        header = parts[0].splitlines()
-        ver, title = header[0].removeprefix("# ").split(" · ", 1)
-        require(ver not in seen and ver.startswith("v"), "Duplicate or invalid version")
-        seen.add(ver)
-        suite = parts[0].split("```sh\n")[1].split("\n```")[0]
-        for number, part in enumerate(parts[1:], 1):
-            heading, body = part.strip().split("\n\n", 1)
-            key, name = heading.split(" · ", 1)
-            require(key == f"BW-{len(rows) + 1:03}", "Invalid order at " + key)
-            gate = number == 10
-            require(name.startswith("Gate ") == gate, key + " gate placement")
-            target, work, acceptance = body.split("\n\n")
-            require(target.startswith("**Target** `next/") and ".." not in target, key)
-            require(acceptance.startswith("**Acceptance** — ") and len(work) > 60, key)
-            rows.append(dict(id=key, name=name, version=ver, phase=title,
-                             goal=header[2], file="plan/" + path.name,
-                             body=body, gate=gate, suite=suite,
-                             depends=rows[-1]["id"] if rows else None))
-    require(rows[-1]["version"] == "v2.0", "Final gate must be v2.0")
-    require(len({r["name"] for r in rows}) == len(rows), "Duplicate prompt")
+    rows = json.loads((root / "catalog.json").read_text(encoding="utf8"))
+    require(isinstance(rows, list) and len(rows) == 800, "Expected 800 tasks")
+    paths = {p.relative_to(root).as_posix() for p in (root / "prompts").rglob("*.md")}
+    require(len(paths) == 800, "Expected 800 Markdown prompts")
+    groups = {}
+    for i, r in enumerate(rows, 1):
+        key = f"BW-{i:03}"
+        require(r["id"] == key and r["depends"] == (f"BW-{i-1:03}" if i > 1 else None),
+                "Incorrect sequence at " + key)
+        require(r["effort"] in ("medium", "high", "xhigh"), key + " effort")
+        require(r["file"] in paths and r["file"].endswith("/" + key + ".md"), key)
+        paths.remove(r["file"])
+        require(r["plan"] == "plan/" + Path(r["file"]).parent.name + ".md", key)
+        if r["plan"] not in groups:
+            groups[r["plan"]] = (root / r["plan"]).read_text(encoding="utf8")
+        require(f"({('../' + r['file'])})" in groups[r["plan"]], key + " missing index link")
+        prompt = (root / r["file"]).read_text(encoding="utf8")
+        require(prompt.startswith(f"# {key} · {r['name']}\n")
+                and f"**Reasoning** `{r['effort']}`" in prompt
+                and f"**Primary output** `{r['target']}`" in prompt
+                and all("## " + section in prompt for section in (
+                    "Assignment", "Required edge case", "Safety and performance",
+                    "Validation", "Acceptance and recovery", "Codex execution"))
+                and len(prompt.split()) >= 360, key + " incomplete prompt")
+        r["prompt"] = prompt
+        r["body"] = prompt.split("## Assignment\n\n")[1].split("\n\n## System context")[0]
+        final = i == len(rows) or rows[i]["plan"] != r["plan"]
+        require(r["gate"] == final and (r["kind"] == "gate") == final, key + " gate")
+    require(len(groups) == 24 and sum(r["gate"] for r in rows) == 24
+            and rows[-1]["version"] == "v2.0", "Expected 24 phases through v2.0")
+    require(len({r["name"] for r in rows}) == len(rows), "Duplicate task")
     return rows
 
 
@@ -93,10 +91,7 @@ def replay(rows, events):
 
 
 def render_prompt(row):
-    return (f"{row['id']} · {row['name']} ({row['version']})\n"
-            f"Read codex/{row['file']}\n{row['goal']}\n\n{row['body']}\n\n"
-            + ("Required gate suite" if row["gate"] else "Phase suite when available")
-            + " from the repository root\n" + row["suite"] + "\n\n" + RULES)
+    return row["prompt"]
 
 
 def progress(rows, pos, state):
@@ -106,12 +101,15 @@ def progress(rows, pos, state):
              "Generated from [the event history](history.json). "
              "Follow [the execution contract](RUN.md) to update it.", "",
              "| Phase | Completed | Current state |", "| --- | ---: | --- |"]
-    for i in range(0, len(rows), 10):
-        row = rows[i]
-        total = max(0, min(10, pos - i))
-        stage = "done" if total == 10 else state if i <= pos else "waiting"
-        lines.append(f"| [{row['version']} · {row['phase']}]({row['file']}) "
-                     f"| {total}/10 | {stage} |")
+    i = 0
+    for plan, items in groupby(rows, key=lambda r: r["plan"]):
+        group = list(items)
+        row, size = group[0], len(group)
+        total = max(0, min(size, pos - i))
+        stage = "done" if total == size else state if i <= pos else "waiting"
+        lines.append(f"| [{row['version']} · {row['phase']}]({plan}) "
+                     f"| {total}/{size} | {stage} |")
+        i += size
     return "\n".join(lines) + "\n"
 
 
@@ -136,7 +134,8 @@ def bundle(root, dest, rows, pos, state):
     """Export a portable, deterministic snapshot. Include only pack sources."""
     sources = [root / name for name in (
         "README.md", "RUN.md", "ARCHITECTURE.md", "COVERAGE.md", "KUBERNETES.md",
-        "bedem.py", JOURNAL, PROGRESS, "tools/test_bedem.py", "tools/board.html.in")]
+        "catalog.json", "bedem.py", JOURNAL, PROGRESS, "tools/test_bedem.py", "tools/board.html.in")]
+    sources += list((root / "prompts").rglob("*.md"))
     sources += list((root / "plan").glob("*.md"))
     sources += [p for p in (root / "brand").rglob("*") if p.is_file()
                 and p.suffix.lower() in {".jpg", ".svg", ".png", ".ico", ".css",
@@ -145,7 +144,7 @@ def bundle(root, dest, rows, pos, state):
                if not p.is_symlink()}
     payload["Board.html"] = board(root, rows, pos, state).encode()
     payload["All-Prompts.md"] = ("# BedemWAF · Codex\n\n" + "\n\n".join(
-        "## " + render_prompt(r) for r in rows) + "\n").encode()
+        render_prompt(r).replace("# BW-", "## BW-", 1) for r in rows) + "\n").encode()
     payload["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(payload[k]).hexdigest()}  {k}\n" for k in sorted(payload)).encode()
     with zipfile.ZipFile(dest, "w") as z:
@@ -199,10 +198,44 @@ def execute(args, root):
                          indent=2, ensure_ascii=False))
         return
     print(f"{pos}/{len(rows)} done · {state} · " + (current["id"] if current else "end"))
+    if current:
+        print("Reasoning:", current["effort"], "·", current["file"])
     if cmd == "next" and current:
         if state != "ready":
             print("Most recent event:", events[-1].get("note", "started"))
         print(render_prompt(current))
+
+
+def launch(args, root):
+    # A separate advisory lock lets the child call the tracker without deadlock.
+    with (root / "RUN.md").open() as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        rows = catalog(root)
+        def position():
+            events = json.loads((root / JOURNAL).read_text(encoding="utf8"))
+            pos, state = replay(rows, events)
+            require((root / PROGRESS).read_text(encoding="utf8") == progress(rows, pos, state),
+                    "Stale progress. Review history before sync.")
+            return pos, state
+
+        pos, state = position()
+        require(state in ("ready", "active"), "Queue is " + state)
+        row = rows[pos]
+        level = args.effort or row["effort"]
+        command = ["codex", "exec", "-c", f'model_reasoning_effort="{level}"', "-"]
+        print(row["id"], row["file"], shlex.join(command), flush=True)
+        if args.dry_run:
+            return
+        require((root.parent / "AGENTS.md").is_file() and (root.parent / ".git").exists(),
+                "Run from the checked-out BedemWAF repository")
+        prompt = row["prompt"]
+        if args.effort:
+            prompt = prompt.replace(f"**Reasoning** `{row['effort']}`",
+                                    f"**Reasoning** `{level}` (operator override)", 1)
+        child = subprocess.run(command, input=prompt, text=True, encoding="utf8", cwd=root.parent)
+        require(child.returncode == 0, f"Codex exited {child.returncode}. Inspect status and log.")
+        require(position()[0] == pos + 1, "Expected one verified completion. Inspect status and log.")
+        print(row["id"], "recorded. Verify commit and push in the session report.")
 
 
 def main(argv=None, root=ROOT):
@@ -210,6 +243,9 @@ def main(argv=None, root=ROOT):
     sub = parser.add_subparsers(dest="cmd", required=True)
     for cmd in ("check", "sync", "next", "status", "board", "export"):
         sub.add_parser(cmd)
+    run = sub.add_parser("run", help="Launch Codex CLI for the current task only")
+    run.add_argument("--dry-run", action="store_true")
+    run.add_argument("--effort", choices=("medium", "high", "xhigh"))
     sub.add_parser("log").add_argument("id", nargs="?")
     for cmd in ("show", "start", "block", "note", "resume", "done"):
         p = sub.add_parser(cmd)
@@ -220,9 +256,12 @@ def main(argv=None, root=ROOT):
             p.add_argument("--checks", required=True)
             p.add_argument("--rollback", required=True)
     try:
+        args = parser.parse_args(argv)
+        if args.cmd == "run":
+            return launch(args, root)
         with (root / "bedem.py").open() as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            execute(parser.parse_args(argv), root)
+            execute(args, root)
     except (ValueError, OSError, TypeError, KeyError, IndexError) as exc:
         parser.error(str(exc))
 

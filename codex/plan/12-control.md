@@ -2,90 +2,41 @@
 
 Build a new Go administration API and PostgreSQL schema under next/. Keep every identity and policy inside the installation.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next/services/control && go test -race ./... && sh ../../tests/control/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-111 · Define control contracts
-
-**Target** `next/contracts/openapi.yaml`
-
-Specify versioned tenants, sites, routes, drafts, immutable revisions, local principals and node inventory. Separate gateway destinations from NGINX policy bindings.
-
-**Acceptance** — Schema examples validate for both modes. Unknown properties and mismatched site references fail with stable errors.
-
-## BW-112 · Create durable scope
-
-**Target** `next/services/control/migrations`
-
-Design tenant-scoped composite keys, indexes, transactional change log and migration runner in a fresh database. Create a disposable PostgreSQL test harness.
-
-**Acceptance** — A clean migration, upgrade and recovery exercise preserves counts and prevents foreign-tenant references.
-
-## BW-113 · Provision local administrators
-
-**Target** `next/services/control/internal/users`
-
-Build local one-time bootstrap, reviewed password hashing, recovery codes and account disable. Prevent default credentials, invitation email dependencies and sensitive logging.
-
-**Acceptance** — First-use setup is single use. Concurrent bootstrap attempts produce exactly one administrator.
-
-## BW-114 · Secure local sessions
-
-**Target** `next/services/control/internal/session`
-
-Use opaque revocable sessions, secure same-site cookies, CSRF validation, idle and absolute expiry and local TOTP via maintained libraries. Store no admin credential in browser storage.
-
-**Acceptance** — Logout, revocation, expired sessions and invalid CSRF proofs fail protected actions. A recovery flow rotates codes.
-
-## BW-115 · Implement role checks
-
-**Target** `next/services/control/internal/access`
-
-Define owner, policy editor, approver, analyst, viewer and scoped node permissions. Authorize the resource against authenticated membership at each query and mutation.
-
-**Acceptance** — A role-by-route matrix covers direct object access, exports, search and write operations across two tenants.
-
-## BW-116 · Create draft APIs
-
-**Target** `next/services/control/internal/drafts`
-
-Use optimistic concurrency, idempotency keys, schema validation, local compiler diagnostics and redacted change diffs. Limit authoring quotas per tenant.
-
-**Acceptance** — Two concurrent edits produce one clean conflict. Retried creates never duplicate a draft or expose another site.
-
-## BW-117 · Publish immutable revisions
-
-**Target** `next/services/control/internal/releases`
-
-Implement review, approval, publish, supersede and rollback as audited transactions. Support optional separation of duties and safe recovery for a single local owner.
-
-**Acceptance** — Rejected or stale drafts cannot become active. Rollback creates an auditable new activation of known-good content.
-
-## BW-118 · Enroll local nodes
-
-**Target** `next/services/control/internal/nodes`
-
-Use expiring single-use enrollment codes, local CA-backed client identities, node scope, rotation and revocation for the optional agent connection. No public discovery.
-
-**Acceptance** — A revoked node cannot fetch new bundles. An offline node retains only its permitted prior state.
-
-## BW-119 · Audit administrative actions
-
-**Target** `next/services/control/internal/audit`
-
-Record actor, tenant, request ID, action, reviewed diff summary and outcome in an append-oriented history with restricted access and local export.
-
-**Acceptance** — Successful and rejected publishes are distinguishable. No token, password, request or private key is stored.
-
-## BW-120 · Gate control plane
-
-**Target** `next/docs/releases/0.12.md`
-
-Run the access matrix, concurrent edit suite and backup restore against disposable data. Verify the standalone installation still has no database dependency.
-
-**Acceptance** — Cross-tenant reads and mutations all fail. Administration can recover after an interrupted publish.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-367 | [Define control contracts · define examples](../prompts/12-control/BW-367.md) | high |
+| BW-368 | [Define control contracts · implement](../prompts/12-control/BW-368.md) | xhigh |
+| BW-369 | [Define control contracts · verify integration](../prompts/12-control/BW-369.md) | xhigh |
+| BW-370 | [Create durable scope · define examples](../prompts/12-control/BW-370.md) | high |
+| BW-371 | [Create durable scope · implement](../prompts/12-control/BW-371.md) | xhigh |
+| BW-372 | [Create durable scope · verify integration](../prompts/12-control/BW-372.md) | xhigh |
+| BW-373 | [Provision local administrators · define examples](../prompts/12-control/BW-373.md) | high |
+| BW-374 | [Provision local administrators · implement](../prompts/12-control/BW-374.md) | xhigh |
+| BW-375 | [Provision local administrators · verify integration](../prompts/12-control/BW-375.md) | xhigh |
+| BW-376 | [Secure local sessions · define examples](../prompts/12-control/BW-376.md) | high |
+| BW-377 | [Secure local sessions · implement](../prompts/12-control/BW-377.md) | xhigh |
+| BW-378 | [Secure local sessions · verify integration](../prompts/12-control/BW-378.md) | xhigh |
+| BW-379 | [Implement role checks · define examples](../prompts/12-control/BW-379.md) | high |
+| BW-380 | [Implement role checks · implement](../prompts/12-control/BW-380.md) | xhigh |
+| BW-381 | [Implement role checks · verify integration](../prompts/12-control/BW-381.md) | xhigh |
+| BW-382 | [Create draft APIs · define examples](../prompts/12-control/BW-382.md) | high |
+| BW-383 | [Create draft APIs · implement](../prompts/12-control/BW-383.md) | xhigh |
+| BW-384 | [Create draft APIs · verify integration](../prompts/12-control/BW-384.md) | xhigh |
+| BW-385 | [Publish immutable revisions · define examples](../prompts/12-control/BW-385.md) | high |
+| BW-386 | [Publish immutable revisions · implement](../prompts/12-control/BW-386.md) | xhigh |
+| BW-387 | [Publish immutable revisions · verify integration](../prompts/12-control/BW-387.md) | xhigh |
+| BW-388 | [Enroll local nodes · define examples](../prompts/12-control/BW-388.md) | high |
+| BW-389 | [Enroll local nodes · implement](../prompts/12-control/BW-389.md) | xhigh |
+| BW-390 | [Enroll local nodes · verify integration](../prompts/12-control/BW-390.md) | xhigh |
+| BW-391 | [Audit administrative actions · define examples](../prompts/12-control/BW-391.md) | high |
+| BW-392 | [Audit administrative actions · implement](../prompts/12-control/BW-392.md) | xhigh |
+| BW-393 | [Audit administrative actions · verify integration](../prompts/12-control/BW-393.md) | xhigh |
+| BW-394 | [Add idempotency record expiration with tenant-scoped quotas](../prompts/12-control/BW-394.md) | xhigh |
+| BW-395 | [Build restricted read-only audit pagination for local administrators](../prompts/12-control/BW-395.md) | xhigh |
+| BW-396 | [Validate recovery codes across account suspension and restoration](../prompts/12-control/BW-396.md) | xhigh |
+| BW-397 | [Add API error envelope conformance checks](../prompts/12-control/BW-397.md) | xhigh |
+| BW-398 | [Gate control plane · evidence inventory](../prompts/12-control/BW-398.md) | high |
+| BW-399 | [Gate control plane · recovery rehearsal](../prompts/12-control/BW-399.md) | xhigh |
+| BW-400 | [Gate control plane · final decision](../prompts/12-control/BW-400.md) | xhigh |

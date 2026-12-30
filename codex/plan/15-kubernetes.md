@@ -2,90 +2,41 @@
 
 Protect selected Services with either adapter, including a lean three-node installation. No ingress controller or external API dependency.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && helm lint packaging/helm/bedem && sh tests/kubernetes/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-141 · Design chart values
-
-**Target** `next/packaging/helm/bedem`
-
-Create a Helm chart and JSON schema for mode nginx or gateway, standalone or managed, image digests, resources and local trust inputs. Install no remote subcharts.
-
-**Acceptance** — Offline template tests reject two simultaneous enforcers, an invalid policy reference and a missing required image.
-
-## BW-142 · Package the NGINX workload
-
-**Target** `next/packaging/helm/bedem/templates/nginx`
-
-Mount an immutable module image, private listener, read-only policy, temporary volumes and a ClusterIP Service. Send allowed requests directly to the configured application Service.
-
-**Acceptance** — A disposable cluster resolves the in-cluster upstream and serves a benign request. A denied request is absent at the application.
-
-## BW-143 · Package the gateway workload
-
-**Target** `next/packaging/helm/bedem/templates/gateway`
-
-Render a standalone Go gateway Deployment and Service using the same policy fixture. Use a destination from explicit configuration and keep control endpoints private.
-
-**Acceptance** — Switch chart modes with a reversible route change. Origin counts prove that no request is checked by two Bedem hops.
-
-## BW-144 · Support existing routing
-
-**Target** `next/packaging/helm/examples/routes`
-
-Explain directing an existing ingress such as Traefik to the protected Service, or using a direct Service. Offer optional standard Ingress and HTTPRoute manifests only when supported. No controller plugins.
-
-**Acceptance** — Default templates require no CRDs. Unsupported route choices fail clearly. Host, TLS termination and trusted peers are explicit.
-
-## BW-145 · Isolate network paths
-
-**Target** `next/packaging/helm/bedem/templates/network`
-
-Add least-privilege NetworkPolicy examples for edge, protected backend, DNS and optional internal management. Require a capable CNI for enforcement and explicit backend enrollment.
-
-**Acceptance** — In an isolated namespace the approved route succeeds and a direct untrusted pod cannot contact the protected origin. Record if the CNI cannot enforce.
-
-## BW-146 · Constrain pod privileges
-
-**Target** `next/packaging/helm/bedem/templates/security`
-
-Use non-root high ports, read-only root, dropped capabilities, RuntimeDefault seccomp, isolated writable mounts and no API token by default. Mount local TLS Secret references only.
-
-**Acceptance** — Both workloads start under restricted pod policy. Rendered manifests and logs contain no key values or cluster-wide roles.
-
-## BW-147 · Manage availability
-
-**Target** `next/packaging/helm/bedem/templates/availability`
-
-Add bounded startup, readiness, liveness, graceful drain, topology spread and a replica-aware disruption budget. Provide optional in-cluster autoscaling with explicit prerequisites.
-
-**Acceptance** — A deliberate restart drains active requests. Single-replica values avoid an impossible voluntary eviction policy and stale policy changes affect readiness as documented.
-
-## BW-148 · Tune a three-node deployment
-
-**Target** `next/packaging/helm/examples/three-nodes`
-
-Provide lean values for three combined control-plane and worker nodes. Begin with two spread edge replicas, no analytics database by default and measured request and limit guidance. Respect taints explicitly.
-
-**Acceptance** — Render a low-footprint and an HA profile. Record allocatable resources and one-node maintenance headroom without assuming provider capacity.
-
-## BW-149 · Test air-gapped upgrades
-
-**Target** `next/tests/kubernetes/run.sh`
-
-Add render checks and a separate explicit disposable-cluster suite for image preload, config generation changes, certificate rotation, versioned rollback and uninstall. Refuse unselected cluster contexts.
-
-**Acceptance** — No remote pull is attempted in offline mode. A failed upgrade restores a working route and preserves operator-owned Secrets and data.
-
-## BW-150 · Gate Kubernetes preview
-
-**Target** `next/docs/releases/0.15.md`
-
-Capture chart lint, schema, both deployment modes and actual isolated-cluster test results separately. Provide a troubleshooting guide and reversible migration from an existing route.
-
-**Acceptance** — Rendered YAML alone cannot pass the cluster gate. Demonstrate protected origin isolation, denied egress and one clean cutback.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-467 | [Design chart values · define examples](../prompts/15-kubernetes/BW-467.md) | high |
+| BW-468 | [Design chart values · implement](../prompts/15-kubernetes/BW-468.md) | xhigh |
+| BW-469 | [Design chart values · verify integration](../prompts/15-kubernetes/BW-469.md) | xhigh |
+| BW-470 | [Package the NGINX workload · define examples](../prompts/15-kubernetes/BW-470.md) | high |
+| BW-471 | [Package the NGINX workload · implement](../prompts/15-kubernetes/BW-471.md) | xhigh |
+| BW-472 | [Package the NGINX workload · verify integration](../prompts/15-kubernetes/BW-472.md) | xhigh |
+| BW-473 | [Package the gateway workload · define examples](../prompts/15-kubernetes/BW-473.md) | high |
+| BW-474 | [Package the gateway workload · implement](../prompts/15-kubernetes/BW-474.md) | xhigh |
+| BW-475 | [Package the gateway workload · verify integration](../prompts/15-kubernetes/BW-475.md) | xhigh |
+| BW-476 | [Support existing routing · define examples](../prompts/15-kubernetes/BW-476.md) | high |
+| BW-477 | [Support existing routing · implement](../prompts/15-kubernetes/BW-477.md) | xhigh |
+| BW-478 | [Support existing routing · verify integration](../prompts/15-kubernetes/BW-478.md) | xhigh |
+| BW-479 | [Isolate network paths · define examples](../prompts/15-kubernetes/BW-479.md) | high |
+| BW-480 | [Isolate network paths · implement](../prompts/15-kubernetes/BW-480.md) | xhigh |
+| BW-481 | [Isolate network paths · verify integration](../prompts/15-kubernetes/BW-481.md) | xhigh |
+| BW-482 | [Constrain pod privileges · define examples](../prompts/15-kubernetes/BW-482.md) | high |
+| BW-483 | [Constrain pod privileges · implement](../prompts/15-kubernetes/BW-483.md) | xhigh |
+| BW-484 | [Constrain pod privileges · verify integration](../prompts/15-kubernetes/BW-484.md) | xhigh |
+| BW-485 | [Manage availability · define examples](../prompts/15-kubernetes/BW-485.md) | high |
+| BW-486 | [Manage availability · implement](../prompts/15-kubernetes/BW-486.md) | xhigh |
+| BW-487 | [Manage availability · verify integration](../prompts/15-kubernetes/BW-487.md) | xhigh |
+| BW-488 | [Tune a three-node deployment · define examples](../prompts/15-kubernetes/BW-488.md) | high |
+| BW-489 | [Tune a three-node deployment · implement](../prompts/15-kubernetes/BW-489.md) | xhigh |
+| BW-490 | [Tune a three-node deployment · verify integration](../prompts/15-kubernetes/BW-490.md) | xhigh |
+| BW-491 | [Test air-gapped upgrades · define examples](../prompts/15-kubernetes/BW-491.md) | high |
+| BW-492 | [Test air-gapped upgrades · implement](../prompts/15-kubernetes/BW-492.md) | xhigh |
+| BW-493 | [Test air-gapped upgrades · verify integration](../prompts/15-kubernetes/BW-493.md) | xhigh |
+| BW-494 | [Verify a single-host pilot cutover behind existing Traefik routing](../prompts/15-kubernetes/BW-494.md) | xhigh |
+| BW-495 | [Add a local registry preflight for disconnected nodes](../prompts/15-kubernetes/BW-495.md) | xhigh |
+| BW-496 | [Model eviction safety with two replicas on three combined nodes](../prompts/15-kubernetes/BW-496.md) | xhigh |
+| BW-497 | [Test policy ConfigMap replacement and retained rollback revisions](../prompts/15-kubernetes/BW-497.md) | xhigh |
+| BW-498 | [Gate Kubernetes preview · evidence inventory](../prompts/15-kubernetes/BW-498.md) | high |
+| BW-499 | [Gate Kubernetes preview · recovery rehearsal](../prompts/15-kubernetes/BW-499.md) | xhigh |
+| BW-500 | [Gate Kubernetes preview · final decision](../prompts/15-kubernetes/BW-500.md) | xhigh |

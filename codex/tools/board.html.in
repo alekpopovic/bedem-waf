@@ -23,7 +23,7 @@ button,select{cursor:pointer}button:hover{border-color:#007254}button:focus-visi
 #list span{font-weight:600}#list em{grid-column:2;font:12px system-ui;color:#516a73}
 #list .code,article .code{color:#00664b}article{padding:clamp(18px,3vw,34px);overflow-wrap:anywhere}h2{line-height:1.18;font-size:28px;letter-spacing:-.035em;margin:12px 0}
 section p{margin:9px 0 18px}h3{margin:20px 0 5px;font-size:14px}.muted,#count{color:#506570;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b2231;color:#c6f6e8;padding:14px;font-size:13px;border-radius:7px}
-.actions{margin-top:20px}textarea{width:100%;height:180px;margin-top:12px}footer{margin:10px 0 35px}
+.actions{margin-top:20px}textarea{width:100%;height:380px;margin-top:12px}footer{margin:10px 0 35px}
 @media(max-width:800px){.layout{grid-template-columns:1fr}#list{max-height:33vh}.filters>*{width:100%}.summary{gap:10px}}
 </style></head>
 <body><header><div class="top"><nav><div class="brand"><svg width="33" height="35" viewBox="0 0 64 68" aria-hidden="true"><path fill="#36f3b4" fill-rule="evenodd" d="M4 4H17V15H26V4H38V15H47V4H60V27L53 34L60 41V51L32 66L4 51Z M18 25V31H39L45 25Z M18 40V45L32 52L45 45V40Z"/></svg><span>Bedem<i>WAF</i></span></div><small>COMMUNITY  /  ROAD TO v2.0</small></nav>
@@ -47,10 +47,10 @@ let picked=rows.find(r=>'#'+r.id===location.hash)||current;
 function detail(r){
  const d=$('detail');d.replaceChildren();
  if(!r){d.append(make('p','No matches. Try a different filter.'));return}
- const parts=r.body.split('\n\n');
- d.append(make('div',r.id+'  /  '+r.version+'  /  '+r.status.toUpperCase()+(r.gate?'  /  GATE':''),'code'),make('h2',r.name),make('p',r.goal,'muted'),make('pre',parts[0].split('`')[1]));
+
+ d.append(make('div',r.id+'  /  '+r.version+'  /  '+r.status.toUpperCase()+'  /  '+r.effort.toUpperCase()+(r.gate?'  /  GATE':''),'code'),make('h2',r.name),make('p',r.goal,'muted'),make('pre',r.target));
  const section=make('section','');
- section.append(make('p',parts[1]),make('h3','Acceptance'),make('p',parts[2].split(' — ').slice(1).join(' — ')),make('h3',r.gate?'Gate suite':'Phase suite once available'),make('pre',r.suite),make('p',r.depends?'Requires '+r.depends+' to be done.':'First prompt · No prerequisites.','muted'));
+ section.append(make('p',r.body),make('h3','Required edge case'),make('p',r.prompt.split('## Required edge case')[1].split('## Safety')[0].replaceAll('**','')),make('h3','Acceptance'),make('p',r.prompt.split('## Acceptance and recovery')[1].trim().split('\n\n')[0]),make('h3',r.gate?'Gate suite':'Phase suite once available'),make('pre',r.suite),make('p',r.depends?'Requires '+r.depends+' to be done.':'First prompt · No prerequisites.','muted'));
  const actions=make('div','','actions'),copy=make('button','Copy prompt','primary'),link=make('button','Show prompt'),raw=make('textarea','');
  raw.readOnly=true;raw.value=r.prompt;raw.hidden=true;raw.setAttribute('aria-label','Full prompt');
  link.onclick=()=>{raw.hidden=!raw.hidden;link.textContent=raw.hidden?'Show prompt':'Hide prompt'};
@@ -60,10 +60,10 @@ function detail(r){
 function select(r){picked=r;for(const b of $('list').children)b.setAttribute('aria-pressed',String(b.dataset.id===r.id));detail(r);location.hash=r.id}
 function render(){
  const q=$('search').value.toLowerCase().trim(),v=$('version').value,s=$('status').value;
- const subset=rows.filter(r=>(!v||r.version===v)&&(!s||r.status===s)&&(r.name+r.id+r.phase+r.body).toLowerCase().includes(q));
+ const subset=rows.filter(r=>(!v||r.version===v)&&(!s||r.status===s)&&(r.name+r.id+r.phase+r.effort+r.prompt).toLowerCase().includes(q));
  if(!subset.includes(picked))picked=subset[0];$('list').replaceChildren();$('count').textContent=subset.length+' prompts shown';
  for(const r of subset){
-  const b=make('button','');b.dataset.id=r.id;b.setAttribute('aria-pressed',String(r===picked));b.append(make('span',r.id,'code'),make('span',r.name),make('em',r.version+' · '+r.status+(r.gate?' · gate':'')));
+  const b=make('button','');b.dataset.id=r.id;b.setAttribute('aria-pressed',String(r===picked));b.append(make('span',r.id,'code'),make('span',r.name),make('em',r.version+' · '+r.status+' · '+r.effort+(r.gate?' · gate':'')));
   b.onclick=()=>select(r);$('list').append(b)
  }
  detail(picked);const sel=$('list').querySelector('[aria-pressed=true]');if(sel)$('list').scrollTop=sel.offsetTop-$('list').offsetTop-8;

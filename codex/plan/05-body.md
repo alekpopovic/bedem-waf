@@ -2,90 +2,40 @@
 
 Read request content asynchronously and preserve upstream semantics across supported adapters.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && cargo test --locked --offline --workspace && sh tests/nginx/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-041 · Specify body states
-
-**Target** `next/contracts/body.md`
-
-Define absent, pending, complete, partial, oversized, unsupported and error outcomes. Separate transport size limits from inspection limits and document count behavior.
-
-**Acceptance** — A matrix predicts status, forwarded bytes, event flag and cleanup for every state.
-
-## BW-042 · Read without blocking workers
-
-**Target** `next/nginx/src/body.c`
-
-Use native asynchronous body callbacks with explicit request ownership, phase resume state and one-shot finalization. Never wait for network or file I/O on the event loop.
-
-**Acceptance** — Buffered and deferred callbacks each produce a single verdict. A client disconnect does not resume or finalize twice.
-
-## BW-043 · Handle file-backed buffers
-
-**Target** `next/nginx/src/buffers.c`
-
-Process memory chains incrementally. For temporary files implement bounded safe offload or an explicit documented unsupported outcome. Preserve original offsets for proxying.
-
-**Acceptance** — A small body and a forced file-backed body deliver expected bytes or the declared protected refusal. No synchronous file read runs in the worker.
-
-## BW-044 · Parse forms and media types
-
-**Target** `next/core/src/body/form.rs`
-
-Parse content type and parameters once. Bound key count, decoded bytes and repeated form fields. Expose parse state to policy.
-
-**Acceptance** — A harmless multilingual form with repeated fields gives identical results across split chunks. Unsupported types stay explicit.
-
-## BW-045 · Inspect JSON structurally
-
-**Target** `next/core/src/body/json.rs`
-
-Bound depth, token count, strings and extracted fields. Define duplicate key handling, cancellation and field redaction. Discard raw data promptly.
-
-**Acceptance** — At-limit nesting passes, excess depth is classified, and a marked private value never appears in traces.
-
-## BW-046 · Process multipart metadata
-
-**Target** `next/core/src/body/multipart.rs`
-
-Stream part headers and lengths with bounded boundary state. Limit field count, filenames and file bytes inspected. Keep file contents out of audit.
-
-**Acceptance** — Split multipart boundaries and an empty upload preserve file bytes. A count-limit case produces the expected reason.
-
-## BW-047 · Budget content coding
-
-**Target** `next/core/src/body/coding.rs`
-
-Handle explicitly enabled encodings with decoded-size, expansion and CPU ceilings. Keep original compressed content untouched for forwarding. Reject unknown stacks under strict profiles.
-
-**Acceptance** — Synthetic compressed text matches the uncompressed semantic view. Exceeding the decoded limit stops work and records partial coverage.
-
-## BW-048 · Verify streaming routes
-
-**Target** `next/tests/nginx/streaming`
-
-Define behavior for chunked requests, Expect handling, streaming uploads and unbuffered proxy routes. Require an explicit route exception for incompatible full inspection.
-
-**Acceptance** — Supported routes preserve chunk content. Incompatible routes fail validation or report the declared limited inspection mode.
-
-## BW-049 · Bound cleanup and concurrency
-
-**Target** `next/tests/nginx/body_budget`
-
-Exercise concurrent synthetic uploads with cancellation, memory pressure and multiple reloads. Instrument buffer and transaction lifetimes.
-
-**Acceptance** — Peak usage stays under the declared envelope and returns to baseline. No body is written to a diagnostic file.
-
-## BW-050 · Gate body support
-
-**Target** `next/docs/releases/0.5.md`
-
-Run native body conformance for every state and content family. Document tuning for uploads and how to restore the preceding profile.
-
-**Acceptance** — All forwarded byte checks pass. Unsupported routes and files are visible in coverage reporting without raw content.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-134 | [Specify body states · define examples](../prompts/05-body/BW-134.md) | high |
+| BW-135 | [Specify body states · implement](../prompts/05-body/BW-135.md) | xhigh |
+| BW-136 | [Specify body states · verify integration](../prompts/05-body/BW-136.md) | xhigh |
+| BW-137 | [Read without blocking workers · define examples](../prompts/05-body/BW-137.md) | high |
+| BW-138 | [Read without blocking workers · implement](../prompts/05-body/BW-138.md) | xhigh |
+| BW-139 | [Read without blocking workers · verify integration](../prompts/05-body/BW-139.md) | xhigh |
+| BW-140 | [Handle file-backed buffers · define examples](../prompts/05-body/BW-140.md) | high |
+| BW-141 | [Handle file-backed buffers · implement](../prompts/05-body/BW-141.md) | xhigh |
+| BW-142 | [Handle file-backed buffers · verify integration](../prompts/05-body/BW-142.md) | xhigh |
+| BW-143 | [Parse forms and media types · define examples](../prompts/05-body/BW-143.md) | high |
+| BW-144 | [Parse forms and media types · implement](../prompts/05-body/BW-144.md) | xhigh |
+| BW-145 | [Parse forms and media types · verify integration](../prompts/05-body/BW-145.md) | xhigh |
+| BW-146 | [Inspect JSON structurally · define examples](../prompts/05-body/BW-146.md) | high |
+| BW-147 | [Inspect JSON structurally · implement](../prompts/05-body/BW-147.md) | xhigh |
+| BW-148 | [Inspect JSON structurally · verify integration](../prompts/05-body/BW-148.md) | xhigh |
+| BW-149 | [Process multipart metadata · define examples](../prompts/05-body/BW-149.md) | high |
+| BW-150 | [Process multipart metadata · implement](../prompts/05-body/BW-150.md) | xhigh |
+| BW-151 | [Process multipart metadata · verify integration](../prompts/05-body/BW-151.md) | xhigh |
+| BW-152 | [Budget content coding · define examples](../prompts/05-body/BW-152.md) | high |
+| BW-153 | [Budget content coding · implement](../prompts/05-body/BW-153.md) | xhigh |
+| BW-154 | [Budget content coding · verify integration](../prompts/05-body/BW-154.md) | xhigh |
+| BW-155 | [Verify streaming routes · define examples](../prompts/05-body/BW-155.md) | high |
+| BW-156 | [Verify streaming routes · implement](../prompts/05-body/BW-156.md) | xhigh |
+| BW-157 | [Verify streaming routes · verify integration](../prompts/05-body/BW-157.md) | xhigh |
+| BW-158 | [Bound cleanup and concurrency · define examples](../prompts/05-body/BW-158.md) | high |
+| BW-159 | [Bound cleanup and concurrency · implement](../prompts/05-body/BW-159.md) | xhigh |
+| BW-160 | [Bound cleanup and concurrency · verify integration](../prompts/05-body/BW-160.md) | xhigh |
+| BW-161 | [Add a content-type support report per location](../prompts/05-body/BW-161.md) | xhigh |
+| BW-162 | [Bind body inspection coverage counters to the transaction event](../prompts/05-body/BW-162.md) | xhigh |
+| BW-163 | [Test concurrent slow and fast local uploads for starvation](../prompts/05-body/BW-163.md) | xhigh |
+| BW-164 | [Gate body support · evidence inventory](../prompts/05-body/BW-164.md) | high |
+| BW-165 | [Gate body support · recovery rehearsal](../prompts/05-body/BW-165.md) | xhigh |
+| BW-166 | [Gate body support · final decision](../prompts/05-body/BW-166.md) | xhigh |

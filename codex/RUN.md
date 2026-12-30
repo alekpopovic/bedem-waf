@@ -1,6 +1,16 @@
 # Execution contract
 
-Use Python 3.10+ on Linux or macOS and start at the Git repository root. The tracker uses the standard library. It never runs commands stored in prompts or evidence. It does not call a model, push code or deploy services. Codex performs the work and records evidence. A successful tracker check verifies record consistency only.
+Use Python 3.10+ on Linux or macOS and start at the Git repository root. The tracker uses the standard library. The tracker never evaluates evidence as commands. Only the explicit run subcommand starts a Codex CLI process. The child follows the repository instructions and the permissions of your Codex environment. Codex performs the work and records evidence. A successful tracker check verifies record consistency only.
+
+## One-task CLI launcher
+
+From a shell outside an existing Codex session, run `python3 codex/bedem.py run --dry-run` to inspect the choice, then `python3 codex/bedem.py run` to start the current ID. Requires an installed and authenticated Codex CLI, a compatible model and the repository checkout. Each invocation sends exactly one Markdown prompt to the configured Codex CLI through standard input. The launcher uses `codex exec -c 'model_reasoning_effort="high"' -` with the appropriate level and inherits your model, sandbox and approval settings. Normal model usage charges may apply. No background loop, approval bypass or silent fallback is enabled.
+
+The catalog assigns a level based on work type and affected component. Medium covers ordinary examples and evidence inventories. High covers implementation, integration and more sensitive contracts. Extra high (xhigh) covers the final gates and high-risk work such as native lifetimes, concurrent state, tenant isolation and recovery. The selection follows the next ID automatically. Use `--effort medium`, `--effort high` or `--effort xhigh` to override it for one launch. A prompt pasted into an existing conversation cannot reconfigure that session.
+
+A second launcher in the same working directory is refused. On a blocked task inspect the log, resolve the cause and use resume before relaunching. A nonzero exit or missing completion requires inspection. The launcher never invents evidence or automatically marks work complete. Check actual commit and push status independently. For a restricted environment that cannot push, follow AGENTS.md and retain the local commit.
+
+[CLI options](https://developers.openai.com/codex/cli/reference/) · [Configuration reference](https://developers.openai.com/codex/config-reference/)
 
 ## One task at a time
 
@@ -35,7 +45,7 @@ git log --oneline --grep='^BW-001'
 
 ## Durable state and recovery
 
-- `plan/*.md` is the catalog. Each prompt depends on its immediate predecessor. `history.json` is the ordered event log in UTC. `PROGRESS.md` is a derived snapshot. Commit both. Associate evidence with commits by ID to avoid a circular self-reference.
+- `catalog.json` orders 800 individual files under `prompts/`. Each of the 24 files under `plan/` links to a phase. Keep the index, catalog and prompt metadata synchronized. Each prompt depends on its immediate predecessor. `history.json` is the ordered event log in UTC. `PROGRESS.md` is a derived snapshot. Commit both. Associate evidence with commits by ID to avoid a circular self-reference.
 - Each mutation takes a local file lock and atomically replaces each output. If interrupted between files, verify history, run `python3 codex/bedem.py sync`, then `check`. Never delete real progress to unblock a task. If a completion was recorded incorrectly, restore the last valid journal through a reviewed Git correction with the associated work, regenerate progress and revalidate downstream evidence.
 - A local lock cannot coordinate different clones. Pull before starting. On a conflict reconcile by ID and reviewed commits, never concatenate divergent histories. A failed push leaves the verified commit local. Retry delivery before working ahead. Keep blocked work local when validation failed, as AGENTS.md requires.
 - Run `python3 codex/tools/test_bedem.py` after tracker changes. `board` renders a read-only offline view. `export` produces a reproducible ZIP with `All-Prompts.md`, `Board.html` and `SHA256SUMS`. Neither command advances the queue.

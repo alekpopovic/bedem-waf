@@ -2,90 +2,41 @@
 
 Bound application-layer load and abuse using local state with explicit scope and fairness.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && cargo test --offline --locked --workspace && sh tests/parity/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-081 · Define rate policy keys
-
-**Target** `next/core/src/rate/key.rs`
-
-Compose tenant, route, method, trusted IP prefix and optional authenticated subject into bounded private keys. Support IPv4 and IPv6 aggregation and shared-network exceptions.
-
-**Acceptance** — Unrelated tenants never share counts. Raw identifiers never enter metrics, logs or user-visible errors.
-
-## BW-082 · Implement window algorithms
-
-**Target** `next/core/src/rate/bucket.rs`
-
-Build deterministic token bucket and bounded sliding-window counters with monotonic time, checked rates and an injectable clock.
-
-**Acceptance** — Burst, sustained quota, idle refill and backwards clock cases obey explicit limits. No wall-clock jump grants extra quota.
-
-## BW-083 · Share state across workers
-
-**Target** `next/nginx/src/zone.c`
-
-Implement a bounded NGINX shared memory zone with versioned layout, short critical sections and safe generation reuse. Never share process-local pointers to Rust objects.
-
-**Acceptance** — Two workers consume one site budget. Reload preserves compatible state and rejects incompatible layouts predictably.
-
-## BW-084 · Support gateway counters
-
-**Target** `next/services/gateway/internal/counters`
-
-Provide an equivalent bounded sharded local store through the engine counter interface. Keep algorithm and action semantics in Rust.
-
-**Acceptance** — Concurrent updates pass race tests and agree with native decisions under a controlled sequential clock.
-
-## BW-085 · Enforce connection budgets
-
-**Target** `next/packaging/nginx/traffic`
-
-Combine native request and connection zones, dry-run options, concurrency caps and slow client controls. Assign a single owner per limit to avoid double charging.
-
-**Acceptance** — Native-only and Bedem-only examples each produce a single quota event and documented Retry-After behavior.
-
-## BW-086 · Bound state pressure
-
-**Target** `next/core/src/rate/eviction.rs`
-
-Reserve per-tenant entry caps, lazily expire idle keys and expose eviction pressure. Specify conservative treatment when new state cannot be allocated.
-
-**Acceptance** — A synthetic many-key workload remains bounded and one tenant cannot exhaust another tenant’s reserved space.
-
-## BW-087 · Track local reputation
-
-**Target** `next/core/src/reputation`
-
-Use reason-weighted local observations with time decay, evidence minimums and transparent TTL bans. Keep IP allowlists scoped and support manual unban.
-
-**Acceptance** — With a fake clock, penalties decay and expiry restores access. A single low-confidence observation never creates a lasting ban.
-
-## BW-088 · Implement local network labels
-
-**Target** `next/core/src/network_sets`
-
-Load owner-supplied CIDRs with optional country, ASN and site labels from a bounded local file. Reject remote sources. Country is unknown when unmapped.
-
-**Acceptance** — Longest-prefix selection and invalid-import rollback work for IPv4 and IPv6. No public lookup or bundled geolocation claim is required.
-
-## BW-089 · Control overload mode
-
-**Target** `next/core/src/overload`
-
-Add local load indicators, hysteresis, per-route budgets and a time-limited operator switch for expensive checks. Distinguish overload from a clean verdict.
-
-**Acceptance** — Controlled pressure activates and then clears the documented mode. Mandatory checks remain active and gaps are visible.
-
-## BW-090 · Gate traffic budgets
-
-**Target** `next/docs/releases/0.9.md`
-
-Measure memory at configured capacity and compare decisions under worker reload, bursts and recovery. Document per-instance scope and upstream capacity requirements.
-
-**Acceptance** — Limit semantics are reproducible with fake time. No claim of volumetric network DDoS mitigation is made.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-267 | [Define rate policy keys · define examples](../prompts/09-limits/BW-267.md) | medium |
+| BW-268 | [Define rate policy keys · implement](../prompts/09-limits/BW-268.md) | high |
+| BW-269 | [Define rate policy keys · verify integration](../prompts/09-limits/BW-269.md) | high |
+| BW-270 | [Implement window algorithms · define examples](../prompts/09-limits/BW-270.md) | medium |
+| BW-271 | [Implement window algorithms · implement](../prompts/09-limits/BW-271.md) | high |
+| BW-272 | [Implement window algorithms · verify integration](../prompts/09-limits/BW-272.md) | high |
+| BW-273 | [Share state across workers · define examples](../prompts/09-limits/BW-273.md) | medium |
+| BW-274 | [Share state across workers · implement](../prompts/09-limits/BW-274.md) | high |
+| BW-275 | [Share state across workers · verify integration](../prompts/09-limits/BW-275.md) | high |
+| BW-276 | [Support gateway counters · define examples](../prompts/09-limits/BW-276.md) | high |
+| BW-277 | [Support gateway counters · implement](../prompts/09-limits/BW-277.md) | xhigh |
+| BW-278 | [Support gateway counters · verify integration](../prompts/09-limits/BW-278.md) | xhigh |
+| BW-279 | [Enforce connection budgets · define examples](../prompts/09-limits/BW-279.md) | medium |
+| BW-280 | [Enforce connection budgets · implement](../prompts/09-limits/BW-280.md) | high |
+| BW-281 | [Enforce connection budgets · verify integration](../prompts/09-limits/BW-281.md) | high |
+| BW-282 | [Bound state pressure · define examples](../prompts/09-limits/BW-282.md) | medium |
+| BW-283 | [Bound state pressure · implement](../prompts/09-limits/BW-283.md) | high |
+| BW-284 | [Bound state pressure · verify integration](../prompts/09-limits/BW-284.md) | high |
+| BW-285 | [Track local reputation · define examples](../prompts/09-limits/BW-285.md) | medium |
+| BW-286 | [Track local reputation · implement](../prompts/09-limits/BW-286.md) | high |
+| BW-287 | [Track local reputation · verify integration](../prompts/09-limits/BW-287.md) | high |
+| BW-288 | [Implement local network labels · define examples](../prompts/09-limits/BW-288.md) | medium |
+| BW-289 | [Implement local network labels · implement](../prompts/09-limits/BW-289.md) | high |
+| BW-290 | [Implement local network labels · verify integration](../prompts/09-limits/BW-290.md) | high |
+| BW-291 | [Control overload mode · define examples](../prompts/09-limits/BW-291.md) | medium |
+| BW-292 | [Control overload mode · implement](../prompts/09-limits/BW-292.md) | high |
+| BW-293 | [Control overload mode · verify integration](../prompts/09-limits/BW-293.md) | high |
+| BW-294 | [Simulate worker replacement while preserving active rate windows](../prompts/09-limits/BW-294.md) | high |
+| BW-295 | [Expose observed versus enforced quota totals by route class](../prompts/09-limits/BW-295.md) | high |
+| BW-296 | [Build a local policy preview for shared NAT traffic](../prompts/09-limits/BW-296.md) | xhigh |
+| BW-297 | [Add retry hints that do not disclose private counter identities](../prompts/09-limits/BW-297.md) | xhigh |
+| BW-298 | [Gate traffic budgets · evidence inventory](../prompts/09-limits/BW-298.md) | high |
+| BW-299 | [Gate traffic budgets · recovery rehearsal](../prompts/09-limits/BW-299.md) | xhigh |
+| BW-300 | [Gate traffic budgets · final decision](../prompts/09-limits/BW-300.md) | xhigh |

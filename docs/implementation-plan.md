@@ -1,6 +1,6 @@
 # Implementation plan
 
-Follow the [active 240-prompt queue](../codex/README.md) for new work. The [execution contract](../codex/RUN.md) defines dependencies and release gates. The original implementation sequence below is historical.
+Follow the [active 800-prompt queue](../codex/README.md) for new work. The [execution contract](../codex/RUN.md) defines dependencies and release gates. The original implementation sequence below is historical.
 
 ## Original gateway sequence
 

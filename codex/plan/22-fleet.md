@@ -2,90 +2,40 @@
 
 Scale self-hosted installations without a vendor control plane or synchronous remote calls from NGINX.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && sh tests/fleet/run.sh && sh tests/kubernetes/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-211 · Add managed chart mode
-
-**Target** `next/packaging/helm/bedem/templates/managed`
-
-Deploy optional private API, worker, console, agent and operator-managed storage references. Use local credentials, bounded jobs and separate services. Add isolated fleet tests.
-
-**Acceptance** — Disabling managed values removes all control workloads and unused permissions. Standalone still renders and runs.
-
-## BW-212 · Design regional groups
-
-**Target** `next/services/control/internal/fleet`
-
-Organize nodes by operator-defined site, zone and environment. Track desired and applied versions, compatibility and last contact without public discovery.
-
-**Acceptance** — Two disconnected groups can remain on different intended versions. Partial deployment is never shown as complete.
-
-## BW-213 · Coordinate local quotas
-
-**Target** `next/services/agent/internal/quotas`
-
-Implement optional private quota leases via a transactional self-hosted store. Keep request decisions local. Document lease expiry, partition limits and maximum overshoot.
-
-**Acceptance** — Simulated agent disconnection falls back to the declared per-node allowance. Bound consumed quota under concurrent leases.
-
-## BW-214 · Scale control instances
-
-**Target** `next/services/control/internal/coordination`
-
-Use database-backed transactional coordination for concurrent publish, membership changes and durable work claims. Avoid wall-clock leadership assumptions.
-
-**Acceptance** — Two API replicas racing to publish one revision create a single rollout. Worker recovery preserves progress.
-
-## BW-215 · Survive storage failure
-
-**Target** `next/services/worker/internal/spool`
-
-Implement bounded disk buffering for minimized events with retention, disk watermarks, retry jitter and drop accounting. Prevent an unavailable store from blocking enforcement.
-
-**Acceptance** — A controlled local storage outage fills only the reserved budget. Recovery honors event IDs and retention windows.
-
-## BW-216 · Exercise backup and restore
-
-**Target** `next/packaging/operations/restore`
-
-Document offline backups for policy, identities, trust references, agent state and optional analytics. Restore into a disposable instance with explicit recovery point and time targets.
-
-**Acceptance** — A restored installation authenticates locally, compiles the same generation and accounts for known event loss. No private keys appear in reports.
-
-## BW-217 · Harden cluster upgrades
-
-**Target** `next/packaging/helm/upgrade`
-
-Define backward-compatible schema expansion, mixed-version agents, controlled drains, compatible rollback and delayed destructive cleanup. Include certificate rollover.
-
-**Acceptance** — A mixed-version test cluster keeps serving during upgrades and reverts safely before any irreversible migration.
-
-## BW-218 · Automate local configuration
-
-**Target** `next/cli/fleet`
-
-Implement validate, plan, diff, apply, status and revert for checked-in desired state against the private control API only. Require explicit target and revision preconditions.
-
-**Acceptance** — A repeated apply is idempotent. An out-of-date plan is refused and a dry run makes no mutation.
-
-## BW-219 · Measure capacity
-
-**Target** `next/tests/fleet/capacity`
-
-Compare lean and HA topologies under steady and burst workloads. Include three-node maintenance headroom, storage growth, cohort convergence and event lag.
-
-**Acceptance** — Reports separate actual measurements from projections. Capacity recommendations include overload and scale-down behavior.
-
-## BW-220 · Gate fleet resilience
-
-**Target** `next/docs/releases/1.6.md`
-
-Run partitions, clock shifts, certificate rotation, node drain, spool recovery and full restore. Document data consistency and regional limitations.
-
-**Acceptance** — Live serving remains independent of control availability within the stated stale policy. Every degraded state is surfaced.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-701 | [Add managed chart mode · define examples](../prompts/22-fleet/BW-701.md) | high |
+| BW-702 | [Add managed chart mode · implement](../prompts/22-fleet/BW-702.md) | xhigh |
+| BW-703 | [Add managed chart mode · verify integration](../prompts/22-fleet/BW-703.md) | xhigh |
+| BW-704 | [Design regional groups · define examples](../prompts/22-fleet/BW-704.md) | high |
+| BW-705 | [Design regional groups · implement](../prompts/22-fleet/BW-705.md) | xhigh |
+| BW-706 | [Design regional groups · verify integration](../prompts/22-fleet/BW-706.md) | xhigh |
+| BW-707 | [Coordinate local quotas · define examples](../prompts/22-fleet/BW-707.md) | high |
+| BW-708 | [Coordinate local quotas · implement](../prompts/22-fleet/BW-708.md) | xhigh |
+| BW-709 | [Coordinate local quotas · verify integration](../prompts/22-fleet/BW-709.md) | xhigh |
+| BW-710 | [Scale control instances · define examples](../prompts/22-fleet/BW-710.md) | high |
+| BW-711 | [Scale control instances · implement](../prompts/22-fleet/BW-711.md) | xhigh |
+| BW-712 | [Scale control instances · verify integration](../prompts/22-fleet/BW-712.md) | xhigh |
+| BW-713 | [Survive storage failure · define examples](../prompts/22-fleet/BW-713.md) | high |
+| BW-714 | [Survive storage failure · implement](../prompts/22-fleet/BW-714.md) | xhigh |
+| BW-715 | [Survive storage failure · verify integration](../prompts/22-fleet/BW-715.md) | xhigh |
+| BW-716 | [Exercise backup and restore · define examples](../prompts/22-fleet/BW-716.md) | high |
+| BW-717 | [Exercise backup and restore · implement](../prompts/22-fleet/BW-717.md) | xhigh |
+| BW-718 | [Exercise backup and restore · verify integration](../prompts/22-fleet/BW-718.md) | xhigh |
+| BW-719 | [Harden cluster upgrades · define examples](../prompts/22-fleet/BW-719.md) | high |
+| BW-720 | [Harden cluster upgrades · implement](../prompts/22-fleet/BW-720.md) | xhigh |
+| BW-721 | [Harden cluster upgrades · verify integration](../prompts/22-fleet/BW-721.md) | xhigh |
+| BW-722 | [Automate local configuration · define examples](../prompts/22-fleet/BW-722.md) | high |
+| BW-723 | [Automate local configuration · implement](../prompts/22-fleet/BW-723.md) | xhigh |
+| BW-724 | [Automate local configuration · verify integration](../prompts/22-fleet/BW-724.md) | xhigh |
+| BW-725 | [Measure capacity · define examples](../prompts/22-fleet/BW-725.md) | high |
+| BW-726 | [Measure capacity · implement](../prompts/22-fleet/BW-726.md) | xhigh |
+| BW-727 | [Measure capacity · verify integration](../prompts/22-fleet/BW-727.md) | xhigh |
+| BW-728 | [Make node retirement revoke enrollment and expire unused leases](../prompts/22-fleet/BW-728.md) | xhigh |
+| BW-729 | [Test delayed acknowledgements during rollback](../prompts/22-fleet/BW-729.md) | xhigh |
+| BW-730 | [Add operator-owned storage pressure forecasts](../prompts/22-fleet/BW-730.md) | xhigh |
+| BW-731 | [Gate fleet resilience · evidence inventory](../prompts/22-fleet/BW-731.md) | high |
+| BW-732 | [Gate fleet resilience · recovery rehearsal](../prompts/22-fleet/BW-732.md) | xhigh |
+| BW-733 | [Gate fleet resilience · final decision](../prompts/22-fleet/BW-733.md) | xhigh |

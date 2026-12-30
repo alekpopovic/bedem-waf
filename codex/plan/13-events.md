@@ -2,90 +2,40 @@
 
 Explain decisions locally, with optional self-hosted storage and controlled policy rollout. No traffic replay or external collectors.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && (cd services/worker && go test -race ./...) && sh tests/events/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-121 · Define minimal events
-
-**Target** `next/contracts/events/v1`
-
-Version proposed and applied action, request ID, route template, tenant, generation, timing, score and coverage. Use allowlisted fields and separate aggregate dimensions.
-
-**Acceptance** — A sentinel secret in query, cookie, body and error detail is absent from serialized events.
-
-## BW-122 · Implement private logging
-
-**Target** `next/core/src/event`
-
-Build a bounded redaction and encoding path shared by both adapters. Support reduced IP precision and short retention by default. Include classification for dropped detail.
-
-**Acceptance** — Oversized metadata stays within budget. Identical decisions yield compatible events without raw user input.
-
-## BW-123 · Decouple event delivery
-
-**Target** `next/services/worker/internal/ingest`
-
-Implement bounded local batches with backpressure, explicit losses and idempotent IDs. Provide a single-host file option and an optional private agent channel.
-
-**Acceptance** — A slow consumer increases a drop metric without increasing request-path queue memory beyond its cap.
-
-## BW-124 · Store local history
-
-**Target** `next/services/worker/internal/store`
-
-Implement indexed PostgreSQL summaries and an optional self-hosted ClickHouse profile for high-volume events. Partition by site and time. Add disposable store tests.
-
-**Acceptance** — Duplicate delivery does not double-count decisions. Queries, retention and exports respect tenant boundaries in both profiles.
-
-## BW-125 · Run maintenance jobs
-
-**Target** `next/services/worker/internal/jobs`
-
-Implement bounded leases, periodic retention, orphan cleanup, summary rollups, retry limits and operator-visible failures. Store UTC boundaries explicitly.
-
-**Acceptance** — Restart after a partial job yields the same result as one complete run. Expired records disappear from indexes and exports.
-
-## BW-126 · Measure what would change
-
-**Target** `next/services/control/internal/simulation`
-
-Evaluate candidate rules only on retained safe metadata or synthetic fixtures. Mark missing fields unknown and report evaluated, changed and unknown denominators separately.
-
-**Acceptance** — A body-dependent rule cannot claim zero impact from metadata alone. No request is transmitted or reconstructed.
-
-## BW-127 · Build live shadow mode
-
-**Target** `next/core/src/shadow`
-
-Evaluate one opt-in candidate on sampled in-memory traffic with strict extra work and time limits. Do not mutate counters, challenge state or upstream decisions twice.
-
-**Acceptance** — A candidate deny never changes the active result. Skipped evaluations count toward explicit coverage metrics.
-
-## BW-128 · Orchestrate gradual rollout
-
-**Target** `next/services/control/internal/rollout`
-
-Implement deterministic node cohorts, pause, promote and rollback by generation. Guard on error rate, sample sufficiency, false-positive feedback and node convergence.
-
-**Acceptance** — A simulated unhealthy cohort halts promotion. Recovery returns nodes to the prior generation and retains the audit history.
-
-## BW-129 · Serve private operations metrics
-
-**Target** `next/services/worker/internal/metrics`
-
-Aggregate latency, reasons, body coverage, queue pressure, dropped events, stale snapshots and worker health for a built-in local view. Cap cardinality.
-
-**Acceptance** — Random route values do not create unbounded labels. Private metrics are unavailable on public application listeners.
-
-## BW-130 · Gate event integrity
-
-**Target** `next/docs/releases/0.13.md`
-
-Reconcile synthetic request totals, status, proposed action, applied decisions and explicit losses through shadow and rollout scenarios.
-
-**Acceptance** — No misleading zero-impact simulation, hidden delivery loss or raw request retention remains. Document retention defaults.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-401 | [Define minimal events · define examples](../prompts/13-events/BW-401.md) | medium |
+| BW-402 | [Define minimal events · implement](../prompts/13-events/BW-402.md) | high |
+| BW-403 | [Define minimal events · verify integration](../prompts/13-events/BW-403.md) | high |
+| BW-404 | [Implement private logging · define examples](../prompts/13-events/BW-404.md) | medium |
+| BW-405 | [Implement private logging · implement](../prompts/13-events/BW-405.md) | high |
+| BW-406 | [Implement private logging · verify integration](../prompts/13-events/BW-406.md) | high |
+| BW-407 | [Decouple event delivery · define examples](../prompts/13-events/BW-407.md) | medium |
+| BW-408 | [Decouple event delivery · implement](../prompts/13-events/BW-408.md) | high |
+| BW-409 | [Decouple event delivery · verify integration](../prompts/13-events/BW-409.md) | high |
+| BW-410 | [Store local history · define examples](../prompts/13-events/BW-410.md) | medium |
+| BW-411 | [Store local history · implement](../prompts/13-events/BW-411.md) | high |
+| BW-412 | [Store local history · verify integration](../prompts/13-events/BW-412.md) | high |
+| BW-413 | [Run maintenance jobs · define examples](../prompts/13-events/BW-413.md) | medium |
+| BW-414 | [Run maintenance jobs · implement](../prompts/13-events/BW-414.md) | high |
+| BW-415 | [Run maintenance jobs · verify integration](../prompts/13-events/BW-415.md) | high |
+| BW-416 | [Measure what would change · define examples](../prompts/13-events/BW-416.md) | medium |
+| BW-417 | [Measure what would change · implement](../prompts/13-events/BW-417.md) | high |
+| BW-418 | [Measure what would change · verify integration](../prompts/13-events/BW-418.md) | high |
+| BW-419 | [Build live shadow mode · define examples](../prompts/13-events/BW-419.md) | medium |
+| BW-420 | [Build live shadow mode · implement](../prompts/13-events/BW-420.md) | high |
+| BW-421 | [Build live shadow mode · verify integration](../prompts/13-events/BW-421.md) | high |
+| BW-422 | [Orchestrate gradual rollout · define examples](../prompts/13-events/BW-422.md) | medium |
+| BW-423 | [Orchestrate gradual rollout · implement](../prompts/13-events/BW-423.md) | high |
+| BW-424 | [Orchestrate gradual rollout · verify integration](../prompts/13-events/BW-424.md) | high |
+| BW-425 | [Serve private operations metrics · define examples](../prompts/13-events/BW-425.md) | medium |
+| BW-426 | [Serve private operations metrics · implement](../prompts/13-events/BW-426.md) | high |
+| BW-427 | [Serve private operations metrics · verify integration](../prompts/13-events/BW-427.md) | high |
+| BW-428 | [Add a clock skew indicator to fleet activity windows](../prompts/13-events/BW-428.md) | high |
+| BW-429 | [Build a local data retention impact preview](../prompts/13-events/BW-429.md) | high |
+| BW-430 | [Test event schema compatibility with a mixed-version consumer](../prompts/13-events/BW-430.md) | high |
+| BW-431 | [Gate event integrity · evidence inventory](../prompts/13-events/BW-431.md) | medium |
+| BW-432 | [Gate event integrity · recovery rehearsal](../prompts/13-events/BW-432.md) | high |
+| BW-433 | [Gate event integrity · final decision](../prompts/13-events/BW-433.md) | xhigh |

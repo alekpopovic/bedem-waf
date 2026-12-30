@@ -2,90 +2,41 @@
 
 Protect sensitive workflows using application-approved local signals. Avoid collection of passwords, payment data or durable fingerprints.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && cargo test --offline --locked --workspace && sh tests/abuse/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-171 · Declare sensitive routes
-
-**Target** `next/rules/workflows`
-
-Define login, signup, reset, OTP, search, checkout and inventory actions by route and method. Bind each to explicit success and failure signals. Create a local workflow fixture runner.
-
-**Acceptance** — A generic 200 response is never interpreted as a successful login without approved semantics.
-
-## BW-172 · Associate local outcomes
-
-**Target** `next/core/src/abuse/outcome.rs`
-
-Consume trusted origin status classes and configured internal response markers. Remove private markers before delivery and expire incomplete transactions.
-
-**Acceptance** — Cancelled or ambiguous origin responses contribute to unknown outcomes only. Client-supplied assertions do not affect reputation.
-
-## BW-173 · Detect login bursts
-
-**Target** `next/core/src/abuse/login.rs`
-
-Use expiring pseudonymous account and network counters for repeated failures. Apply per-route windows, cooldowns, reason codes and progressive actions.
-
-**Acceptance** — Normal retries and a busy shared address stay under agreed false-positive bounds. Test data contains no credentials.
-
-## BW-174 · Identify distributed patterns
-
-**Target** `next/core/src/abuse/cohort.rs`
-
-Model distinct account and network fan-out with bounded summaries, minimum samples and an uncertainty band. Keep recommendations in observation until reviewed.
-
-**Acceptance** — Low-volume cohorts do not trigger automatic bans. Synthetic distributed failures yield an interpretable signal and expire.
-
-## BW-175 · Protect registration flows
-
-**Target** `next/core/src/abuse/signup.rs`
-
-Apply local velocity policies and completion ratios for registration, verification and resets. Limit repeated challenge cycles and minimize disclosure in public responses.
-
-**Acceptance** — Different account states return equivalent public error templates. A valid retry works after cooldown.
-
-## BW-176 · Apply business quotas
-
-**Target** `next/core/src/abuse/business.rs`
-
-Support route-weighted quotas for expensive reads, reservations and checkout with scoped service exceptions. Keep authoritative stock, payment and identity decisions in the application.
-
-**Acceptance** — Synthetic retries consume only the declared budget. No financial or inventory mutation is performed by the WAF.
-
-## BW-177 · Manage scrape policy
-
-**Target** `next/core/src/abuse/navigation.rs`
-
-Use bounded navigation diversity, response volumes and rate shape to distinguish excessive collection from ordinary browsing. Support allowlisted owner automation and API clients.
-
-**Acceptance** — A legitimate long reading session and an approved local crawler do not receive indistinguishable penalties.
-
-## BW-178 · Review temporary restrictions
-
-**Target** `next/web/console/src/abuse`
-
-Add reason history, remaining TTL, local acknowledgement, manual release and policy-specific exceptions. Preserve privacy across aggregated subjects.
-
-**Acceptance** — A reviewer can remove one mistaken restriction without clearing unrelated rate counters or revealing account data.
-
-## BW-179 · Measure intervention cost
-
-**Target** `next/tests/abuse/quality`
-
-Report challenge friction, abandonment, retry success, false restriction and unknown outcome fractions by workflow and supported client class.
-
-**Acceptance** — A synthetic cohort reconciles to raw counts. Tiny cohorts are suppressed and no fabricated success rate is displayed.
-
-## BW-180 · Gate abuse controls
-
-**Target** `next/docs/releases/1.2.md`
-
-Evaluate false positives, shared networks, accessibility and resilience to missing outcome information. Demonstrate instant count-only rollback.
-
-**Acceptance** — The protections remain optional, explainable and local. The release makes no claim to validate ownership of an application account.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-567 | [Declare sensitive routes · define examples](../prompts/18-abuse/BW-567.md) | medium |
+| BW-568 | [Declare sensitive routes · implement](../prompts/18-abuse/BW-568.md) | high |
+| BW-569 | [Declare sensitive routes · verify integration](../prompts/18-abuse/BW-569.md) | high |
+| BW-570 | [Associate local outcomes · define examples](../prompts/18-abuse/BW-570.md) | medium |
+| BW-571 | [Associate local outcomes · implement](../prompts/18-abuse/BW-571.md) | high |
+| BW-572 | [Associate local outcomes · verify integration](../prompts/18-abuse/BW-572.md) | high |
+| BW-573 | [Detect login bursts · define examples](../prompts/18-abuse/BW-573.md) | medium |
+| BW-574 | [Detect login bursts · implement](../prompts/18-abuse/BW-574.md) | high |
+| BW-575 | [Detect login bursts · verify integration](../prompts/18-abuse/BW-575.md) | high |
+| BW-576 | [Identify distributed patterns · define examples](../prompts/18-abuse/BW-576.md) | medium |
+| BW-577 | [Identify distributed patterns · implement](../prompts/18-abuse/BW-577.md) | high |
+| BW-578 | [Identify distributed patterns · verify integration](../prompts/18-abuse/BW-578.md) | high |
+| BW-579 | [Protect registration flows · define examples](../prompts/18-abuse/BW-579.md) | medium |
+| BW-580 | [Protect registration flows · implement](../prompts/18-abuse/BW-580.md) | high |
+| BW-581 | [Protect registration flows · verify integration](../prompts/18-abuse/BW-581.md) | high |
+| BW-582 | [Apply business quotas · define examples](../prompts/18-abuse/BW-582.md) | medium |
+| BW-583 | [Apply business quotas · implement](../prompts/18-abuse/BW-583.md) | high |
+| BW-584 | [Apply business quotas · verify integration](../prompts/18-abuse/BW-584.md) | high |
+| BW-585 | [Manage scrape policy · define examples](../prompts/18-abuse/BW-585.md) | medium |
+| BW-586 | [Manage scrape policy · implement](../prompts/18-abuse/BW-586.md) | high |
+| BW-587 | [Manage scrape policy · verify integration](../prompts/18-abuse/BW-587.md) | high |
+| BW-588 | [Review temporary restrictions · define examples](../prompts/18-abuse/BW-588.md) | medium |
+| BW-589 | [Review temporary restrictions · implement](../prompts/18-abuse/BW-589.md) | high |
+| BW-590 | [Review temporary restrictions · verify integration](../prompts/18-abuse/BW-590.md) | high |
+| BW-591 | [Measure intervention cost · define examples](../prompts/18-abuse/BW-591.md) | medium |
+| BW-592 | [Measure intervention cost · implement](../prompts/18-abuse/BW-592.md) | high |
+| BW-593 | [Measure intervention cost · verify integration](../prompts/18-abuse/BW-593.md) | high |
+| BW-594 | [Model false restrictions during a local login outage](../prompts/18-abuse/BW-594.md) | high |
+| BW-595 | [Add analyst-visible recovery timelines without subject identifiers](../prompts/18-abuse/BW-595.md) | high |
+| BW-596 | [Separate retry budgets for human and owner-managed clients](../prompts/18-abuse/BW-596.md) | high |
+| BW-597 | [Verify that only application-owned outcomes affect completion ratios](../prompts/18-abuse/BW-597.md) | high |
+| BW-598 | [Gate abuse controls · evidence inventory](../prompts/18-abuse/BW-598.md) | medium |
+| BW-599 | [Gate abuse controls · recovery rehearsal](../prompts/18-abuse/BW-599.md) | high |
+| BW-600 | [Gate abuse controls · final decision](../prompts/18-abuse/BW-600.md) | xhigh |

@@ -2,90 +2,40 @@
 
 Protect application contracts with local schemas, bounded structural checks and low-cardinality discovery.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && cargo test --offline --locked --workspace && sh tests/parity/run.sh && sh tests/api/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-161 · Inventory API operations
-
-**Target** `next/core/src/api/inventory.rs`
-
-Aggregate route templates, methods, response classes and media types locally. Suppress raw path identifiers and bound discovery per site. Add a synthetic API suite.
-
-**Acceptance** — High-cardinality sample paths collapse to stable templates. Undeclared routes appear for review without automatic blocking.
-
-## BW-162 · Compile OpenAPI locally
-
-**Target** `next/core/src/api/openapi.rs`
-
-Support a documented OpenAPI subset with local references, recursion limits, schema version reporting and stable operation IDs. Reject network references.
-
-**Acceptance** — A small inventory compiles offline. Unsupported schema keywords produce explicit coverage gaps with source locations.
-
-## BW-163 · Validate request shape
-
-**Target** `next/core/src/api/validate.rs`
-
-Validate path, query, headers and structured bodies against operation-specific bounds, enums, required fields and additional-property policy. Keep unknown and invalid distinct.
-
-**Acceptance** — A valid operation reaches the origin. A missing required field identifies the schema location without logging its value.
-
-## BW-164 · Control JSON cost
-
-**Target** `next/core/src/api/json.rs`
-
-Enforce per-operation array length, depth, object width, numeric representation, string length and duplicate policies using the shared body representation.
-
-**Acceptance** — A declared bulk endpoint can allow more items than a public lookup. Decoder budgets remain global upper bounds.
-
-## BW-165 · Analyze GraphQL locally
-
-**Target** `next/core/src/api/graphql.rs`
-
-Use a bounded parser and schema-aware cost model for depth, aliases, fields, list multipliers, fragments, batching and introspection policy. Do not execute queries.
-
-**Acceptance** — Synthetic permitted operations pass. Over-budget and cyclic structures are classified deterministically with bounded CPU.
-
-## BW-166 · Support persisted operations
-
-**Target** `next/core/src/api/registry.rs`
-
-Load an owner-managed local operation registry with ID, revision and allowed routes. Add count-first unknown operation handling and atomic refresh.
-
-**Acceptance** — Changing the registry does not cross tenant boundaries. An invalid update leaves the previous registry active.
-
-## BW-167 · Apply gRPC policy
-
-**Target** `next/core/src/api/grpc.rs`
-
-Constrain service, method, content type, metadata size and message size for supported unary calls. Document streaming and compression limits and native error translation.
-
-**Acceptance** — An approved unary fixture completes with expected trailers. Unsupported streams are visibly limited and never labeled fully inspected.
-
-## BW-168 · Verify local identity claims
-
-**Target** `next/core/src/api/identity.rs`
-
-Use maintained libraries for optional local key-based JWT and scoped API key checks. Restrict configured algorithms, issuer, audience, expiry and authorized operation. Disable URL-based discovery.
-
-**Acceptance** — Expired or wrong-audience test credentials cannot authorize. Raw tokens never appear in an event, exception or counter.
-
-## BW-169 · Expose schema drift
-
-**Target** `next/web/console/src/api`
-
-Add inventory, owner assignment, sensitive-field hints, unknown operation review, schema diff, staged enforcement and export with role checks.
-
-**Acceptance** — An analyst can explain a new endpoint and request review without seeing parameter values or editing production policy.
-
-## BW-170 · Gate API coverage
-
-**Target** `next/docs/releases/1.1.md`
-
-Run route discovery, schema, GraphQL and supported gRPC fixtures across adapters. List protocol and parser limitations by deployment.
-
-**Acceptance** — Every declared operation has a tested allow case, a policy violation and a measurable unsupported-state outcome.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-534 | [Inventory API operations · define examples](../prompts/17-api/BW-534.md) | medium |
+| BW-535 | [Inventory API operations · implement](../prompts/17-api/BW-535.md) | high |
+| BW-536 | [Inventory API operations · verify integration](../prompts/17-api/BW-536.md) | high |
+| BW-537 | [Compile OpenAPI locally · define examples](../prompts/17-api/BW-537.md) | medium |
+| BW-538 | [Compile OpenAPI locally · implement](../prompts/17-api/BW-538.md) | high |
+| BW-539 | [Compile OpenAPI locally · verify integration](../prompts/17-api/BW-539.md) | high |
+| BW-540 | [Validate request shape · define examples](../prompts/17-api/BW-540.md) | medium |
+| BW-541 | [Validate request shape · implement](../prompts/17-api/BW-541.md) | high |
+| BW-542 | [Validate request shape · verify integration](../prompts/17-api/BW-542.md) | high |
+| BW-543 | [Control JSON cost · define examples](../prompts/17-api/BW-543.md) | medium |
+| BW-544 | [Control JSON cost · implement](../prompts/17-api/BW-544.md) | high |
+| BW-545 | [Control JSON cost · verify integration](../prompts/17-api/BW-545.md) | high |
+| BW-546 | [Analyze GraphQL locally · define examples](../prompts/17-api/BW-546.md) | medium |
+| BW-547 | [Analyze GraphQL locally · implement](../prompts/17-api/BW-547.md) | high |
+| BW-548 | [Analyze GraphQL locally · verify integration](../prompts/17-api/BW-548.md) | high |
+| BW-549 | [Support persisted operations · define examples](../prompts/17-api/BW-549.md) | medium |
+| BW-550 | [Support persisted operations · implement](../prompts/17-api/BW-550.md) | high |
+| BW-551 | [Support persisted operations · verify integration](../prompts/17-api/BW-551.md) | high |
+| BW-552 | [Apply gRPC policy · define examples](../prompts/17-api/BW-552.md) | medium |
+| BW-553 | [Apply gRPC policy · implement](../prompts/17-api/BW-553.md) | high |
+| BW-554 | [Apply gRPC policy · verify integration](../prompts/17-api/BW-554.md) | high |
+| BW-555 | [Verify local identity claims · define examples](../prompts/17-api/BW-555.md) | high |
+| BW-556 | [Verify local identity claims · implement](../prompts/17-api/BW-556.md) | xhigh |
+| BW-557 | [Verify local identity claims · verify integration](../prompts/17-api/BW-557.md) | xhigh |
+| BW-558 | [Expose schema drift · define examples](../prompts/17-api/BW-558.md) | medium |
+| BW-559 | [Expose schema drift · implement](../prompts/17-api/BW-559.md) | high |
+| BW-560 | [Expose schema drift · verify integration](../prompts/17-api/BW-560.md) | high |
+| BW-561 | [Detect ambiguous schema routing across versioned paths](../prompts/17-api/BW-561.md) | high |
+| BW-562 | [Add a contract change review for newly required fields](../prompts/17-api/BW-562.md) | high |
+| BW-563 | [Summarize uninspected protocol variants by operation](../prompts/17-api/BW-563.md) | high |
+| BW-564 | [Gate API coverage · evidence inventory](../prompts/17-api/BW-564.md) | medium |
+| BW-565 | [Gate API coverage · recovery rehearsal](../prompts/17-api/BW-565.md) | high |
+| BW-566 | [Gate API coverage · final decision](../prompts/17-api/BW-566.md) | xhigh |

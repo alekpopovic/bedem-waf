@@ -2,90 +2,40 @@
 
 Extend inspection to selected responses with explicit pre-commit limits and streaming guarantees.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && cargo test --offline --locked --workspace && sh tests/response/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-191 · Model response phases
-
-**Target** `next/contracts/response.md`
-
-Describe headers, buffered bytes, stream boundaries, committed state and trailer ownership. Restrict disruptive actions to pre-commit decisions. Add a local response harness.
-
-**Acceptance** — Tests distinguish a permitted pre-commit refusal from a post-commit observation with no invented status change.
-
-## BW-192 · Connect NGINX filters
-
-**Target** `next/nginx/src/response.c`
-
-Register native header and body filters with compatible ordering, bounded state and correct backpressure. Respect HEAD, internal errors, ranges and final buffers.
-
-**Acceptance** — A benign streamed response arrives intact exactly once. Abort, reload and empty responses release context.
-
-## BW-193 · Connect gateway responses
-
-**Target** `next/services/gateway/internal/response`
-
-Mirror supported filter behavior on the Go transport. Preserve cancellation, trailer semantics, compressed bytes and content length for unmodified bodies.
-
-**Acceptance** — The two adapters agree on headers and body coverage for supported fixtures. Streaming latency stays within budget.
-
-## BW-194 · Detect sensitive categories
-
-**Target** `next/core/src/response/privacy.rs`
-
-Apply opt-in metadata and bounded structured-field checks for confidential classifications and accidental diagnostics. Emit category counts only. Keep default response inspection disabled.
-
-**Acceptance** — Synthetic marked fields trigger safe evidence. No matched fragment, private field value or raw response enters storage.
-
-## BW-195 · Enforce browser policy
-
-**Target** `next/core/src/response/browser.rs`
-
-Validate origin-specific CORS allowlists, credential rules, preflight behavior, Vary and cookie security attributes. Coordinate header ownership with native profiles.
-
-**Acceptance** — A trusted origin receives consistent preflight and actual responses. Unapproved origins receive no permission headers.
-
-## BW-196 · Guard shared caches
-
-**Target** `next/packaging/nginx/cache`
-
-Generate explicit cache keys and bypass rules for authenticated, cookie-varying, private, error and tenant-specific responses. Avoid cross-site cache sharing.
-
-**Acceptance** — Two fictional tenants using the same route never receive each other’s data. Private pages are never shared.
-
-## BW-197 · Protect redirects and downloads
-
-**Target** `next/core/src/response/links.rs`
-
-Constrain redirect destinations and download metadata using configured local policy. Respect relative paths and internal redirects. Avoid blind response rewriting.
-
-**Acceptance** — Valid same-site navigation and filenames survive unchanged. A forbidden destination yields the selected pre-commit action.
-
-## BW-198 · Support long-lived traffic
-
-**Target** `next/tests/response/streams`
-
-Cover WebSocket handshake policy, server-sent events, long polls, gRPC trailers and HTTP upgrades. Keep unsupported frame inspection explicitly out of scope.
-
-**Acceptance** — The first event is not delayed by whole-body buffering. Coverage shows handshake-only where the payload is opaque.
-
-## BW-199 · Control diagnostic exposure
-
-**Target** `next/web/console/src/response`
-
-Show inspection scope, sampling, response costs, cache policy and skipped streams. Add a time-limited route disable path for response checks.
-
-**Acceptance** — Response checks can be disabled without affecting request-side protection. Operators can see how much traffic was uninspected.
-
-## BW-200 · Gate response integrity
-
-**Target** `next/docs/releases/1.4.md`
-
-Run filter ordering, body hash, backpressure, privacy and cancellation checks. Document response compatibility for both adapters.
-
-**Acceptance** — No disruptive action occurs after headers are committed. No response content is retained by default.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-634 | [Model response phases · define examples](../prompts/20-response/BW-634.md) | high |
+| BW-635 | [Model response phases · implement](../prompts/20-response/BW-635.md) | xhigh |
+| BW-636 | [Model response phases · verify integration](../prompts/20-response/BW-636.md) | xhigh |
+| BW-637 | [Connect NGINX filters · define examples](../prompts/20-response/BW-637.md) | high |
+| BW-638 | [Connect NGINX filters · implement](../prompts/20-response/BW-638.md) | xhigh |
+| BW-639 | [Connect NGINX filters · verify integration](../prompts/20-response/BW-639.md) | xhigh |
+| BW-640 | [Connect gateway responses · define examples](../prompts/20-response/BW-640.md) | high |
+| BW-641 | [Connect gateway responses · implement](../prompts/20-response/BW-641.md) | xhigh |
+| BW-642 | [Connect gateway responses · verify integration](../prompts/20-response/BW-642.md) | xhigh |
+| BW-643 | [Detect sensitive categories · define examples](../prompts/20-response/BW-643.md) | high |
+| BW-644 | [Detect sensitive categories · implement](../prompts/20-response/BW-644.md) | xhigh |
+| BW-645 | [Detect sensitive categories · verify integration](../prompts/20-response/BW-645.md) | xhigh |
+| BW-646 | [Enforce browser policy · define examples](../prompts/20-response/BW-646.md) | high |
+| BW-647 | [Enforce browser policy · implement](../prompts/20-response/BW-647.md) | xhigh |
+| BW-648 | [Enforce browser policy · verify integration](../prompts/20-response/BW-648.md) | xhigh |
+| BW-649 | [Guard shared caches · define examples](../prompts/20-response/BW-649.md) | high |
+| BW-650 | [Guard shared caches · implement](../prompts/20-response/BW-650.md) | xhigh |
+| BW-651 | [Guard shared caches · verify integration](../prompts/20-response/BW-651.md) | xhigh |
+| BW-652 | [Protect redirects and downloads · define examples](../prompts/20-response/BW-652.md) | high |
+| BW-653 | [Protect redirects and downloads · implement](../prompts/20-response/BW-653.md) | xhigh |
+| BW-654 | [Protect redirects and downloads · verify integration](../prompts/20-response/BW-654.md) | xhigh |
+| BW-655 | [Support long-lived traffic · define examples](../prompts/20-response/BW-655.md) | high |
+| BW-656 | [Support long-lived traffic · implement](../prompts/20-response/BW-656.md) | xhigh |
+| BW-657 | [Support long-lived traffic · verify integration](../prompts/20-response/BW-657.md) | xhigh |
+| BW-658 | [Control diagnostic exposure · define examples](../prompts/20-response/BW-658.md) | high |
+| BW-659 | [Control diagnostic exposure · implement](../prompts/20-response/BW-659.md) | xhigh |
+| BW-660 | [Control diagnostic exposure · verify integration](../prompts/20-response/BW-660.md) | xhigh |
+| BW-661 | [Audit duplicate response header ownership between origin and edge](../prompts/20-response/BW-661.md) | xhigh |
+| BW-662 | [Test cached private and public responses over two fictional sites](../prompts/20-response/BW-662.md) | xhigh |
+| BW-663 | [Account separately for uninspected upgrade traffic](../prompts/20-response/BW-663.md) | xhigh |
+| BW-664 | [Gate response integrity · evidence inventory](../prompts/20-response/BW-664.md) | high |
+| BW-665 | [Gate response integrity · recovery rehearsal](../prompts/20-response/BW-665.md) | xhigh |
+| BW-666 | [Gate response integrity · final decision](../prompts/20-response/BW-666.md) | xhigh |

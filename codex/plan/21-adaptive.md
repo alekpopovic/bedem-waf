@@ -2,90 +2,41 @@
 
 Learn local baselines from aggregates and recommend narrowly scoped changes. Keep operator control over enforcement.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-cd next && (cd services/worker && go test -race ./...) && sh tests/adaptive/run.sh
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-201 · Collect safe baselines
-
-**Target** `next/services/worker/internal/baseline`
-
-Build per-site route and time-bucket aggregates for volume, error ratio, media mix and quota hits. Version the input schema and create synthetic timeseries tests.
-
-**Acceptance** — No user-level record is required. Missing intervals, cold starts and DST transitions remain distinguishable from zero traffic.
-
-## BW-202 · Model expected variation
-
-**Target** `next/services/worker/internal/trends`
-
-Estimate robust local ranges with seasonal windows, minimum history, outlier caps and configurable decay. Expose raw counts and confidence boundaries.
-
-**Acceptance** — Recurring daily peaks remain normal. A sustained synthetic shift produces a reproducible change with reason and confidence.
-
-## BW-203 · Protect learning quality
-
-**Target** `next/services/worker/internal/quality`
-
-Exclude known incidents, incomplete periods and suspect data from baseline updates. Pause learning on high event loss. Add reset and rollback.
-
-**Acceptance** — A simulated incident cannot silently become the new normal. Rebuilding from the same accepted buckets yields identical output.
-
-## BW-204 · Suggest narrow policies
-
-**Target** `next/services/control/internal/suggestions`
-
-Propose scoped limits or rule adjustments with affected routes, expected legitimate impact, sample sufficiency and expiry. Never directly mutate active policies.
-
-**Acceptance** — A suggestion with inadequate data stays informational. Acceptance creates only a draft requiring ordinary validation.
-
-## BW-205 · Group local incidents
-
-**Target** `next/services/worker/internal/incidents`
-
-Group temporally related safe reason labels by tenant, route and generation. Deduplicate repeated notifications and expire resolved episodes locally.
-
-**Acceptance** — One synthetic burst yields one episode with consistent counts. Tenant and policy changes establish explicit group boundaries.
-
-## BW-206 · Build a local inbox
-
-**Target** `next/web/console/src/incidents`
-
-Show reasons, confidence, timeline, related deploys, affected sites, acknowledgement and review assignments. Keep all notifications in the console.
-
-**Acceptance** — An operator can acknowledge, mute temporarily and reopen an incident with an audit trail. No message leaves the deployment.
-
-## BW-207 · Tune managed packs
-
-**Target** `next/services/control/internal/packs`
-
-Add version channels for internally authored local bundles, staged activation, signed offline import, conflict handling and rollback. Require explicit operator selection.
-
-**Acceptance** — An unsupported pack cannot replace the active generation. The preceding verified package remains usable offline.
-
-## BW-208 · Estimate false positives
-
-**Target** `next/web/console/src/tuning`
-
-Add operator labels, sampling bias notes, confidence intervals and a candidate comparison report. Separate reviewed cases, unknowns and all observations.
-
-**Acceptance** — A tiny reviewed sample never appears as a fleet-wide accuracy guarantee. Analysts cannot activate changes.
-
-## BW-209 · Run historical evaluations
-
-**Target** `next/tests/adaptive/history`
-
-Generate local synthetic seasonal cohorts for ordinary shifts, release effects, burst response and recovery. Compare detector cost and time to signal against documented targets.
-
-**Acceptance** — Evaluation is reproducible with a fixed seed and never sends historical traffic. The report includes missed and false alerts.
-
-## BW-210 · Gate adaptive behavior
-
-**Target** `next/docs/releases/1.5.md`
-
-Review baseline inputs, expiry, resource use and every write path from recommendation to activation. Verify no automatic block is possible from unreviewed learning.
-
-**Acceptance** — A standalone installation continues unchanged with learning disabled. A rollback restores the prior model and policy independently.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-667 | [Collect safe baselines · define examples](../prompts/21-adaptive/BW-667.md) | medium |
+| BW-668 | [Collect safe baselines · implement](../prompts/21-adaptive/BW-668.md) | high |
+| BW-669 | [Collect safe baselines · verify integration](../prompts/21-adaptive/BW-669.md) | high |
+| BW-670 | [Model expected variation · define examples](../prompts/21-adaptive/BW-670.md) | medium |
+| BW-671 | [Model expected variation · implement](../prompts/21-adaptive/BW-671.md) | high |
+| BW-672 | [Model expected variation · verify integration](../prompts/21-adaptive/BW-672.md) | high |
+| BW-673 | [Protect learning quality · define examples](../prompts/21-adaptive/BW-673.md) | medium |
+| BW-674 | [Protect learning quality · implement](../prompts/21-adaptive/BW-674.md) | high |
+| BW-675 | [Protect learning quality · verify integration](../prompts/21-adaptive/BW-675.md) | high |
+| BW-676 | [Suggest narrow policies · define examples](../prompts/21-adaptive/BW-676.md) | medium |
+| BW-677 | [Suggest narrow policies · implement](../prompts/21-adaptive/BW-677.md) | high |
+| BW-678 | [Suggest narrow policies · verify integration](../prompts/21-adaptive/BW-678.md) | high |
+| BW-679 | [Group local incidents · define examples](../prompts/21-adaptive/BW-679.md) | medium |
+| BW-680 | [Group local incidents · implement](../prompts/21-adaptive/BW-680.md) | high |
+| BW-681 | [Group local incidents · verify integration](../prompts/21-adaptive/BW-681.md) | high |
+| BW-682 | [Build a local inbox · define examples](../prompts/21-adaptive/BW-682.md) | medium |
+| BW-683 | [Build a local inbox · implement](../prompts/21-adaptive/BW-683.md) | high |
+| BW-684 | [Build a local inbox · verify integration](../prompts/21-adaptive/BW-684.md) | high |
+| BW-685 | [Tune managed packs · define examples](../prompts/21-adaptive/BW-685.md) | medium |
+| BW-686 | [Tune managed packs · implement](../prompts/21-adaptive/BW-686.md) | high |
+| BW-687 | [Tune managed packs · verify integration](../prompts/21-adaptive/BW-687.md) | high |
+| BW-688 | [Estimate false positives · define examples](../prompts/21-adaptive/BW-688.md) | medium |
+| BW-689 | [Estimate false positives · implement](../prompts/21-adaptive/BW-689.md) | high |
+| BW-690 | [Estimate false positives · verify integration](../prompts/21-adaptive/BW-690.md) | high |
+| BW-691 | [Run historical evaluations · define examples](../prompts/21-adaptive/BW-691.md) | medium |
+| BW-692 | [Run historical evaluations · implement](../prompts/21-adaptive/BW-692.md) | high |
+| BW-693 | [Run historical evaluations · verify integration](../prompts/21-adaptive/BW-693.md) | high |
+| BW-694 | [Verify model reset with an operator-selected training period](../prompts/21-adaptive/BW-694.md) | high |
+| BW-695 | [Compare time-to-signal across alternate seasonality settings](../prompts/21-adaptive/BW-695.md) | high |
+| BW-696 | [Prevent duplicate recommendations after a policy change](../prompts/21-adaptive/BW-696.md) | high |
+| BW-697 | [Provide reversible local incident suppression rules](../prompts/21-adaptive/BW-697.md) | high |
+| BW-698 | [Gate adaptive behavior · evidence inventory](../prompts/21-adaptive/BW-698.md) | medium |
+| BW-699 | [Gate adaptive behavior · recovery rehearsal](../prompts/21-adaptive/BW-699.md) | high |
+| BW-700 | [Gate adaptive behavior · final decision](../prompts/21-adaptive/BW-700.md) | xhigh |

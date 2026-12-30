@@ -2,90 +2,40 @@
 
 Isolate a fresh implementation and preserve the running gateway as a reference.
 
-**Phase suite** (from repository root, once the phase has built its prerequisites)
+Each link opens one complete Codex instruction. The steps run in order. See [execution](../RUN.md).
 
-```sh
-python3 scripts/build-docs-site.py && python3 codex/bedem.py check
-```
-
-Follow [the execution contract](../RUN.md). Use targeted checks during implementation and the complete suite at the phase gate. Paths below are planned locations. Create missing targets and tests as needed.
-
-## BW-001 · Map the existing contract
-
-**Target** `next/docs/legacy-map.md`
-
-Inspect the Go entrypoints, Compose, API routes and dashboard. Record implemented, disabled, planned and ambiguous behavior with file references. Include the disabled demo WAF and required origin field.
-
-**Acceptance** — Trace one harmless request from demo.localhost to demo-app and one count event using source. Record version and unknowns explicitly.
-
-## BW-002 · Define product boundaries
-
-**Target** `next/docs/product.md`
-
-Write operator journeys for module only, self-managed fleet and gateway only. Separate the HTTP trust boundary from control, storage and network capacity.
-
-**Acceptance** — A new operator can select exactly one enforcement point and see which processes run offline in each topology.
-
-## BW-003 · Create the clean workspace
-
-**Target** `next/README.md`
-
-Bootstrap next/ as the only new runtime root. Document ownership of native, core, services, web, contracts, packaging and tests. Add a boundary check against legacy imports and external runtime calls.
-
-**Acceptance** — An isolated fixture importing a legacy service fails the check. Existing Docker contexts and default commands remain intact.
-
-## BW-004 · Pin an offline toolchain
-
-**Target** `next/build/toolchain`
-
-Record supported Rust stable, C, Go, Node, NGINX source and Linux build profiles after checking available tools. Specify cached inputs, lockfiles, licenses and a network-disabled build entry.
-
-**Acceptance** — A warm cache succeeds on the empty workspace. Missing artifacts name the exact input and fail without fetching.
-
-## BW-005 · Describe request ownership
-
-**Target** `next/contracts/request.md`
-
-Define raw bytes, normalized view, authority, client address provenance, tenant, application, route and protocol metadata. Preserve duplicates and distinguish absent, partial and empty input.
-
-**Acceptance** — Map benign repeated fields and an empty body through both adapters without lossy joins.
-
-## BW-006 · Model decision outcomes
-
-**Target** `next/contracts/decision.md`
-
-Specify proposed and applied action, reason, safe labels, score, budget, policy generation and stable IDs. Separate native HTTP failures from policy effects.
-
-**Acceptance** — Count would deny but sends an allowed request onward once. Transport errors and unavailable policy never become fabricated success.
-
-## BW-007 · Set initial resource budgets
-
-**Target** `next/tests/budgets`
-
-Version targets for inspection bytes, rule count, allocations, wall time, queues and cardinality. Define machine metadata, idle comparator and p50/p95/p99 collection with synthetic traffic.
-
-**Acceptance** — A sample dataset computes percentiles and marks unmeasured budgets unknown. A budget breach fails comparison.
-
-## BW-008 · Design the migration ledger
-
-**Target** `next/docs/migration.md`
-
-Crosswalk legacy app, origin, event, policy and mode fields to new contracts. Classify unsupported rules explicitly. Plan no-write import preview, route switch and rollback.
-
-**Acceptance** — A fictional two-host migration distinguishes gateway origin from NGINX-owned upstream and records untranslatable fields.
-
-## BW-009 · Create the evidence harness
-
-**Target** `next/tests/harness`
-
-Add an offline runner for named suites, benign fixtures and sanitized evidence. Track tool versions, source revision, test count and skipped requirements without raw traffic.
-
-**Acceptance** — Empty suites, skipped prerequisites and intentionally failed assertions cannot produce a green report.
-
-## BW-010 · Gate the baseline
-
-**Target** `next/docs/releases/0.1.md`
-
-Review the inventory against repository paths. Run the boundary, budget and harness checks and record unresolved environment constraints.
-
-**Acceptance** — The baseline is reproducible offline with explicit rollback to the untouched original stack.
+| ID | Assignment | Effort |
+| --- | --- | --- |
+| BW-001 | [Map the existing contract · define examples](../prompts/01-foundation/BW-001.md) | medium |
+| BW-002 | [Map the existing contract · implement](../prompts/01-foundation/BW-002.md) | high |
+| BW-003 | [Map the existing contract · verify integration](../prompts/01-foundation/BW-003.md) | high |
+| BW-004 | [Define product boundaries · define examples](../prompts/01-foundation/BW-004.md) | medium |
+| BW-005 | [Define product boundaries · implement](../prompts/01-foundation/BW-005.md) | high |
+| BW-006 | [Define product boundaries · verify integration](../prompts/01-foundation/BW-006.md) | high |
+| BW-007 | [Create the clean workspace · define examples](../prompts/01-foundation/BW-007.md) | medium |
+| BW-008 | [Create the clean workspace · implement](../prompts/01-foundation/BW-008.md) | high |
+| BW-009 | [Create the clean workspace · verify integration](../prompts/01-foundation/BW-009.md) | high |
+| BW-010 | [Pin an offline toolchain · define examples](../prompts/01-foundation/BW-010.md) | medium |
+| BW-011 | [Pin an offline toolchain · implement](../prompts/01-foundation/BW-011.md) | high |
+| BW-012 | [Pin an offline toolchain · verify integration](../prompts/01-foundation/BW-012.md) | high |
+| BW-013 | [Describe request ownership · define examples](../prompts/01-foundation/BW-013.md) | medium |
+| BW-014 | [Describe request ownership · implement](../prompts/01-foundation/BW-014.md) | high |
+| BW-015 | [Describe request ownership · verify integration](../prompts/01-foundation/BW-015.md) | high |
+| BW-016 | [Model decision outcomes · define examples](../prompts/01-foundation/BW-016.md) | medium |
+| BW-017 | [Model decision outcomes · implement](../prompts/01-foundation/BW-017.md) | high |
+| BW-018 | [Model decision outcomes · verify integration](../prompts/01-foundation/BW-018.md) | high |
+| BW-019 | [Set initial resource budgets · define examples](../prompts/01-foundation/BW-019.md) | medium |
+| BW-020 | [Set initial resource budgets · implement](../prompts/01-foundation/BW-020.md) | high |
+| BW-021 | [Set initial resource budgets · verify integration](../prompts/01-foundation/BW-021.md) | high |
+| BW-022 | [Design the migration ledger · define examples](../prompts/01-foundation/BW-022.md) | high |
+| BW-023 | [Design the migration ledger · implement](../prompts/01-foundation/BW-023.md) | xhigh |
+| BW-024 | [Design the migration ledger · verify integration](../prompts/01-foundation/BW-024.md) | xhigh |
+| BW-025 | [Create the evidence harness · define examples](../prompts/01-foundation/BW-025.md) | medium |
+| BW-026 | [Create the evidence harness · implement](../prompts/01-foundation/BW-026.md) | high |
+| BW-027 | [Create the evidence harness · verify integration](../prompts/01-foundation/BW-027.md) | high |
+| BW-028 | [Detect catalog gaps between docs/openapi.yaml and Go route registrations](../prompts/01-foundation/BW-028.md) | high |
+| BW-029 | [Verify demo and example configuration defaults independently with a field-level comparison](../prompts/01-foundation/BW-029.md) | high |
+| BW-030 | [Add a dry-run report of package boundaries and reserved port conflicts](../prompts/01-foundation/BW-030.md) | high |
+| BW-031 | [Gate the baseline · evidence inventory](../prompts/01-foundation/BW-031.md) | medium |
+| BW-032 | [Gate the baseline · recovery rehearsal](../prompts/01-foundation/BW-032.md) | high |
+| BW-033 | [Gate the baseline · final decision](../prompts/01-foundation/BW-033.md) | xhigh |
